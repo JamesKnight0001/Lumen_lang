@@ -14,6 +14,20 @@ struct Point:
     x: f64
     y: f64
 
+enum Color:
+    Red
+    Green
+    Blue
+
+fn warmth(c) -> str:
+    match c:
+        case Color.Red:
+            return "warm"
+        case Color.Green, Color.Blue:
+            return "cool"
+        case _:
+            return "?"
+
 impl Point:
     fn dist(self) -> f64:
         return math.sqrt(self.x * self.x + self.y * self.y)
@@ -48,6 +62,9 @@ fn main():
     print(m.keys())
     print(m.get("a", 0))
     print(m.has("b"))
+    for k, v in m.items():
+        print(k, v)
+    print(warmth(Color.Red))
     let s = "Hello, World"
     print(s.upper().split(",").join(" | "))
     let p = Point(x: 3.0, y: 4.0)

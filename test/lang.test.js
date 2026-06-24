@@ -36,7 +36,7 @@ Module._load = load;
 ok(lang.KW.length === 38, `38 keywords (got ${lang.KW.length})`);
 ok(Object.keys(lang.BUILTINS).length === 19, `19 builtins (got ${Object.keys(lang.BUILTINS).length})`);
 ok(!("sorted" in lang.BUILTINS), "no 'sorted' builtin");
-ok(Object.keys(lang.METHODS).length === 29, `29 methods (got ${Object.keys(lang.METHODS).length})`);
+ok(Object.keys(lang.METHODS).length === 37, `37 methods (got ${Object.keys(lang.METHODS).length})`);
 const mods = Object.values(lang.MODULES).reduce((a, m) => a + Object.keys(m).length, 0);
 ok(mods === 115, `115 module funcs (got ${mods})`);
 ok(Object.keys(lang.MODULES).join(",") === "math,os,rand,time,json,net,cffi", "modules ok");
