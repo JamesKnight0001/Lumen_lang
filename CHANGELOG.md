@@ -2,6 +2,14 @@
 
 All notable changes to the Lumen VS Code extension.
 
+## [0.16.0] - compiler v0.79 sync
+
+- Bundles **Lumenlance v1.4.0**, verified against Lumen compiler **v0.79.0**.
+- Recognizes the language surface added since the last release: `match` / `case`
+  pattern matching, `enum` types, list and pair destructuring (`let a, b = ...`,
+  `for k, v in m.items()`), `map.items()`, and the new string methods. Existing
+  keywords already covered `match`/`case`/`enum`, so highlighting needed no change.
+
 ## [0.15.0] - compiler v0.77 sync
 
 - Bundles **Lumenlance v1.2.0**, verified against Lumen compiler **v0.77.0**.

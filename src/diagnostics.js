@@ -9,7 +9,7 @@ function baseNames(lang) {
   for (const t of lang.TYPES) s.add(t);
   for (const b of Object.keys(lang.BUILTINS)) s.add(b);
   for (const m of Object.keys(lang.MODULES)) s.add(m);
-  for (const x of ["self", "true", "false", "nil"]) s.add(x);
+  for (const x of ["self", "true", "false", "nil", "_"]) s.add(x);
   return s;
 }
 

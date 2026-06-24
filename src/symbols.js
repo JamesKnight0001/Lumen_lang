@@ -6,14 +6,15 @@ const RE = {
   typ:    new RegExp(`^(\\s*)(struct|enum|trait)\\s+(${ID})`),
   impl:   new RegExp(`^(\\s*)impl\\s+(${ID})`),
   let:    new RegExp(`^(\\s*)(let|mut)\\s+(${ID})\\s*=`),
+  letDes: new RegExp(`^(\\s*)(let|mut)\\s+(${ID}(?:\\s*,\\s*${ID})+)\\s*=`),
   field:  new RegExp(`^(\\s*)(${ID})\\s*:\\s*(${ID})\\s*$`),
   variant:new RegExp(`^(\\s*)(${ID})\\s*(\\([^)]*\\))?\\s*(#.*)?$`),
-  import: new RegExp(`^\\s*import\\s+(${ID}(?:\\.${ID})*)(?:\\s+as\\s+(${ID}))?`),
-  fromImp:new RegExp(`^\\s*from\\s+(${ID}(?:\\.${ID})*)\\s+import\\s+(${ID})(?:\\s+as\\s+(${ID}))?`),
+  import: new RegExp(`^\\s*import\\s+(\\.*${ID}(?:\\.${ID})*)(?:\\s+as\\s+(${ID}))?`),
+  fromImp:new RegExp(`^\\s*from\\s+(\\.*${ID}(?:\\.${ID})*)\\s+import\\s+(${ID})(?:\\s+as\\s+(${ID}))?`),
 };
 
 const FORALL = {
-  forIn:  new RegExp(`\\bfor\\s+(${ID})\\s+in\\b`, "g"),
+  forIn:  new RegExp(`\\bfor\\s+(${ID}(?:\\s*,\\s*${ID})*)\\s+in\\b`, "g"),
   catch:  new RegExp(`\\bcatch\\s+(${ID})`, "g"),
   lambda: new RegExp(`\\bfn\\s*\\(([^)]*)\\)`, "g"),
 };
@@ -74,6 +75,11 @@ function scan(doc) {
         push(p, K.Variable, `param of ${name}`, i, col < 0 ? m[1].length : col, name, true);
       }
       stack.push({ name, indent: ind });
+    } else if ((m = RE.letDes.exec(line))) {
+      // destructuring: let a, b, c = ... binds each name
+      for (const nm of m[3].split(",").map((x) => x.trim())) {
+        if (nm && nm !== "_") push(nm, K.Variable, `${m[2]} ${nm}`, i, m[1].length, parent);
+      }
     } else if ((m = RE.let.exec(line))) {
       push(m[3], K.Variable, `${m[2]} ${m[3]}`, i, m[1].length, parent);
     } else if (top && top.isEnum && (m = RE.variant.exec(line))) {
@@ -100,7 +106,11 @@ function scan(doc) {
 
     let g;
     FORALL.forIn.lastIndex = 0;
-    while ((g = FORALL.forIn.exec(line))) push(g[1], K.Variable, `loop var ${g[1]}`, i, g.index, parent, true);
+    while ((g = FORALL.forIn.exec(line))) {
+      for (const nm of g[1].split(",").map((x) => x.trim())) {
+        if (nm && nm !== "_") push(nm, K.Variable, `loop var ${nm}`, i, g.index, parent, true);
+      }
+    }
     FORALL.catch.lastIndex = 0;
     while ((g = FORALL.catch.exec(line))) push(g[1], K.Variable, `caught ${g[1]}`, i, g.index, parent, true);
     FORALL.lambda.lastIndex = 0;
@@ -112,7 +122,10 @@ function scan(doc) {
 }
 
 function params(s) {
-  return s.split(",").map((p) => p.trim().split(":")[0].trim()).filter((p) => p && p !== "self");
+  return s
+    .split(",")
+    .map((p) => p.trim().split(":")[0].split("=")[0].trim())
+    .filter((p) => p && p !== "self");
 }
 
 function pos(doc, s) {
