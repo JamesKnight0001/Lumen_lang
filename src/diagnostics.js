@@ -103,12 +103,15 @@ function check(doc, lang) {
 
       if (prev === ".") continue;
       if (prev && /[0-9.]/.test(prev)) continue;
-      if (/^\d/.test(word)) continue;
+      if (/^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|\d)/.test(word)) continue;
+      if (prev === "0" && /^[xXbBoO]/.test(word)) continue;
       if (defined.has(word)) continue;
 
       const before = line.slice(0, start);
-      if (/\b(let|mut|fn|struct|enum|trait|impl|import|as)\s+$/.test(before)) continue;
+      if (/\b(let|mut|const|fn|struct|enum|trait|impl|import|as|volatile)\s+$/.test(before)) continue;
       if (/\bfrom\s+\S+\s+import\s+$/.test(before)) continue;
+      if (/\boffsetof\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*,\s*$/.test(before)) continue;
+      if (/\brepr\s*\([^)]*$/.test(before)) continue;
 
       if (/^\s*:/.test(after) && !/^\s*::/.test(after)) continue;
 

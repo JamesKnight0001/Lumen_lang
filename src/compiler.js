@@ -3,14 +3,109 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-function lumenBin(getConfig) {
-  const set = getConfig && getConfig();
-  if (set && set !== "lumen") return set;
-  if (process.platform === "win32" && process.env.LOCALAPPDATA) {
-    const p = path.join(process.env.LOCALAPPDATA, "Lumen", "bin", "lumen.exe");
-    if (fs.existsSync(p)) return p;
+// Set by activate() so discovery can find a local compiler checkout during
+// extension development without hard-coding a user's directory layout.
+let extensionPath = null;
+
+function setExtensionPath(p) {
+  extensionPath = p || null;
+}
+
+// Expand environment variables in a configured path: %VAR% (Windows) and
+// ${VAR} / $VAR (POSIX). Unknown vars are left as-is so a miss is visible in
+// the compiler picker instead of silently resolving to a bogus path.
+function expandEnv(p) {
+  if (!p) return p;
+  return p
+    .replace(/%([^%]+)%/g, (m, name) => process.env[name] || m)
+    .replace(/\$\{([^}]+)\}/g, (m, name) => process.env[name] || m)
+    .replace(/\$([A-Za-z_][A-Za-z0-9_]*)/g, (m, name) => process.env[name] || m);
+}
+
+function exeName() {
+  return process.platform === "win32" ? "lumen.exe" : "lumen";
+}
+
+function isFile(p) {
+  try {
+    return fs.statSync(p).isFile();
+  } catch (_) {
+    return false;
   }
-  return "lumen";
+}
+
+function addCandidate(out, seen, p, source) {
+  if (!p) return;
+  const expanded = expandEnv(String(p));
+  const normalized = expanded === "lumen" ? "lumen" : path.normalize(expanded);
+  const key = process.platform === "win32" ? normalized.toLowerCase() : normalized;
+  if (seen.has(key)) return;
+  seen.add(key);
+  out.push({ path: normalized, source });
+}
+
+// Ordered list of compiler locations. The configured path wins, then the
+// per-user install, then a development checkout next to this extension, then
+// PATH. Each entry keeps its source so the picker can explain the choice.
+function compilerCandidates(getConfig) {
+  const out = [];
+  const seen = new Set();
+  const configured = typeof getConfig === "function" ? getConfig() : null;
+  if (configured && configured !== "lumen") {
+    addCandidate(out, seen, configured, "lumen.path");
+  }
+
+  if (process.env.LUMEN_HOME) {
+    addCandidate(out, seen, path.join(process.env.LUMEN_HOME, "bin", exeName()), "LUMEN_HOME");
+    addCandidate(out, seen, path.join(process.env.LUMEN_HOME, exeName()), "LUMEN_HOME");
+  }
+
+  if (process.platform === "win32" && process.env.LOCALAPPDATA) {
+    addCandidate(
+      out,
+      seen,
+      path.join(process.env.LOCALAPPDATA, "Lumen", "bin", "lumen.exe"),
+      "per-user install"
+    );
+  } else if (process.platform !== "win32") {
+    addCandidate(out, seen, path.join(os.homedir(), ".local", "bin", "lumen"), "per-user install");
+    addCandidate(out, seen, "/usr/local/bin/lumen", "system install");
+  }
+
+  if (extensionPath) {
+    const root = path.join(extensionPath, "..", "Lumen", "compiler", "target");
+    addCandidate(out, seen, path.join(root, "release", exeName()), "local checkout");
+    addCandidate(out, seen, path.join(root, "debug", exeName()), "local checkout (debug)");
+    addCandidate(
+      out,
+      seen,
+      path.join(extensionPath, "compiler", exeName()),
+      "bundled compiler"
+    );
+  }
+
+  addCandidate(out, seen, "lumen", "PATH");
+  return out;
+}
+
+function resolveCompiler(getConfig) {
+  const list = compilerCandidates(getConfig);
+  for (const c of list) {
+    if (c.path === "lumen" || isFile(c.path)) return c;
+  }
+  return { path: "lumen", source: "PATH" };
+}
+
+function lumenBin(getConfig) {
+  return resolveCompiler(getConfig).path;
+}
+
+function version(getConfig, cb) {
+  const bin = lumenBin(getConfig);
+  cp.execFile(bin, ["version"], { timeout: 10000 }, (err, stdout, stderr) => {
+    if (err) return cb({ ok: false, bin, error: (stderr || err.message || "").trim() });
+    cb({ ok: true, bin, version: (stdout || "").trim() });
+  });
 }
 
 function parseErrors(text) {
@@ -37,7 +132,6 @@ function parseErrors(text) {
       if (src) {
         if (line == null) line = parseInt(src[1], 10);
         if (car) {
-
           col = Math.max(0, car[1].length - 1);
           endCol = col + car[2].length;
         }
@@ -67,12 +161,23 @@ function checkSource(content, realPath, getConfig, cb) {
     const dir = realPath ? path.dirname(realPath) : os.tmpdir();
     tmp = path.join(dir, `.lumen-check-${process.pid}-${Date.now()}.lm`);
     fs.writeFileSync(tmp, content);
-  } catch (e) { return cb({ unavailable: true }); }
+  } catch (e) {
+    return cb({ unavailable: true });
+  }
   check(tmp, getConfig, (res) => {
     try { fs.unlinkSync(tmp); } catch (_) {}
     cb(res);
   });
 }
 
-module.exports = { lumenBin, parseErrors, check, checkSource };
-
+module.exports = {
+  setExtensionPath,
+  expandEnv,
+  compilerCandidates,
+  resolveCompiler,
+  lumenBin,
+  version,
+  parseErrors,
+  check,
+  checkSource,
+};

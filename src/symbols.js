@@ -2,12 +2,13 @@ const vscode = require("vscode");
 
 const ID = "[A-Za-z_][A-Za-z0-9_]*";
 const RE = {
-  fn:     new RegExp(`^(\\s*)fn\\s+(${ID})\\s*\\(([^)]*)\\)`),
-  typ:    new RegExp(`^(\\s*)(struct|enum|trait)\\s+(${ID})`),
+  fn:     new RegExp(`^(\\s*)(?:(?:export|unsafe|fallible)\\s+)*fn\\s+(${ID})\\s*\\(([^)]*)\\)`),
+  typ:    new RegExp(`^(\\s*)(?:repr\\s*\\([^)]*\\)\\s+)?(struct|enum|trait)\\s+(${ID})`),
   impl:   new RegExp(`^(\\s*)impl\\s+(${ID})`),
-  let:    new RegExp(`^(\\s*)(let|mut)\\s+(${ID})\\s*=`),
-  letDes: new RegExp(`^(\\s*)(let|mut)\\s+(${ID}(?:\\s*,\\s*${ID})+)\\s*=`),
-  field:  new RegExp(`^(\\s*)(${ID})\\s*:\\s*(${ID})\\s*$`),
+  const:  new RegExp(`^(\\s*)const\\s+(${ID})(?:\\s*:[^=]+)?\\s*=`),
+  let:    new RegExp(`^(\\s*)(let\\s+mut|let|mut)\\s+(${ID})(?:\\s*:[^=]+)?\\s*=`),
+  letDes: new RegExp(`^(\\s*)(let\\s+mut|let|mut)\\s+(${ID}(?:\\s*,\\s*${ID})+)\\s*=`),
+  field:  new RegExp(`^(\\s*)(?:volatile\\s+)?(${ID})\\s*:\\s*([^#]+?)\\s*(?:#.*)?$`),
   variant:new RegExp(`^(\\s*)(${ID})\\s*(\\([^)]*\\))?\\s*(#.*)?$`),
   import: new RegExp(`^\\s*import\\s+(\\.*${ID}(?:\\.${ID})*)(?:\\s+as\\s+(${ID}))?`),
   fromImp:new RegExp(`^\\s*from\\s+(\\.*${ID}(?:\\.${ID})*)\\s+import\\s+(${ID})(?:\\s+as\\s+(${ID}))?`),
@@ -75,6 +76,8 @@ function scan(doc) {
         push(p, K.Variable, `param of ${name}`, i, col < 0 ? m[1].length : col, name, true);
       }
       stack.push({ name, indent: ind });
+    } else if ((m = RE.const.exec(line))) {
+      push(m[2], K.Constant || K.Variable, line.split("#")[0].trim(), i, m[1].length, parent);
     } else if ((m = RE.letDes.exec(line))) {
       // destructuring: let a, b, c = ... binds each name
       for (const nm of m[3].split(",").map((x) => x.trim())) {
@@ -154,6 +157,7 @@ function kindWord(k) {
   if (k === K.Interface) return "trait";
   if (k === K.Field) return "field";
   if (k === K.Module) return "module";
+  if (K.Constant && k === K.Constant) return "constant";
   return "variable";
 }
 

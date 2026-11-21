@@ -1,7 +1,10 @@
 const path = require("path");
 const fs = require("fs");
+const vscode = require("vscode");
+const compiler = require("./compiler");
 
 let client = null;
+let watcher = null;
 
 // Expand environment variables in a configured path: %VAR% (Windows) and
 // ${VAR} / $VAR (POSIX). Unknown vars are left as-is so a miss falls through
@@ -17,7 +20,7 @@ function expandEnv(p) {
 function serverBinary(ctx, cfg) {
   // Configured path (default: %LOCALAPPDATA%/Lumen/bin/lumenlance.exe). Expand
   // env vars and use it IF it exists; otherwise fall back to the bundled build.
-  const override = cfg.get("lumen.lsp.serverPath");
+  const override = cfg.get("lsp.serverPath");
   if (override) {
     const resolved = path.normalize(expandEnv(override));
     if (fs.existsSync(resolved)) return resolved;
@@ -61,12 +64,22 @@ function startClient(ctx, cfg) {
     return null;
   }
   const { LanguageClient, TransportKind } = lc;
+  // Diagnose with the same compiler the user selected for the extension. The
+  // server reads LUMEN_BIN before its platform defaults, so this keeps LSP
+  // squiggles and explicit `lumen check` commands from disagreeing.
+  const compilerPath = compiler.resolveCompiler(() => cfg.get("path")).path;
+  const env = { ...process.env, LUMEN_BIN: compilerPath };
   const serverOptions = {
-    run: { command: bin, transport: TransportKind.stdio },
-    debug: { command: bin, transport: TransportKind.stdio },
+    run: { command: bin, transport: TransportKind.stdio, options: { env } },
+    debug: { command: bin, transport: TransportKind.stdio, options: { env } },
   };
   const clientOptions = {
     documentSelector: [{ scheme: "file", language: "lumen" }],
+    // Tell the server when imported files change outside the editor. Without
+    // this, cross-file definitions go stale until the file is opened.
+    synchronize: {
+      fileEvents: (watcher = vscode.workspace.createFileSystemWatcher("**/*.lm")),
+    },
   };
   client = new LanguageClient(
     "lumenlance",
@@ -74,7 +87,11 @@ function startClient(ctx, cfg) {
     serverOptions,
     clientOptions
   );
-  client.start();
+  client.start().catch((err) => {
+    try {
+      client.outputChannel.appendLine(`[client] server failed to start: ${err}`);
+    } catch (_) {}
+  });
   // Surface which binary we launched in the "Lumenlance" output channel - the
   // server then logs its own + the compiler's version once it initializes.
   try {
@@ -84,8 +101,33 @@ function startClient(ctx, cfg) {
 }
 
 function stopClient() {
-  return client ? client.stop() : Promise.resolve();
+  if (watcher) {
+    watcher.dispose();
+    watcher = null;
+  }
+  if (!client) return Promise.resolve();
+  const c = client;
+  client = null;
+  return c.stop().catch(() => {});
 }
 
-module.exports = { startClient, stopClient };
+async function restartClient(ctx, cfg) {
+  await stopClient();
+  return startClient(ctx, cfg);
+}
 
+function showServerOutput(fallback) {
+  if (client && client.outputChannel) {
+    client.outputChannel.show(true);
+    return;
+  }
+  if (fallback) fallback.show(true);
+}
+
+module.exports = {
+  startClient,
+  stopClient,
+  restartClient,
+  showServerOutput,
+  serverBinary,
+};

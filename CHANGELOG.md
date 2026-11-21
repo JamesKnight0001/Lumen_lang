@@ -2,6 +2,43 @@
 
 All notable changes to the Lumen VS Code extension.
 
+## [0.19.0] - systems, memory, bitwise, and driver language support
+
+- Bundles **Lumenlance v1.6.0**, verified against Lumen compiler **v0.79.0**.
+- **TextMate grammar upgrades (`syntaxes/lumen.tmLanguage.json`)**:
+  - Highlights hexadecimal (`0xDEAD_BEEF`), binary (`0b1010_0101`), and octal (`0o755`) integer literals with `_` separators.
+  - Highlights bitwise operators (`&`, `|`, `^`, `~`, `<<`, `>>`) and bitwise compound assignments (`&=`, `|=`, `^=`, `<<=`, `>>=`).
+  - Highlights `const NAME` declarations, `repr(C)` and `repr(C, packed)` struct attributes, `unsafe` and `volatile` keywords, pointer return types (`-> *T`), fixed-array `;` separators, and compile-time layout intrinsics (`sizeof`, `alignof`, `offsetof`).
+  - Highlights all 42 `mem.*` functions, plus freestanding hardware intrinsic modules `io.*` (`in8`..`out32`) and `cpu.*` (`hlt`, `cli`, `sti`, `pause`).
+- **New commands & tasks**:
+  - `Lumen: Emit LLVM IR` (`lumen.emitLlvm`)
+  - `Lumen: Build Windows Kernel Driver (.sys)` (`lumen.buildDriver`) + corresponding VS Code build task.
+- **New snippets**: `const`, `unsafe`, `reprc`, `reprpacked`, `externc`, and `driverentry`.
+- **In-process fallback parity**: updated `src/lang.js`, `src/symbols.js`, and `src/diagnostics.js` so `const`, `repr(C, packed)`, `volatile` fields, `export unsafe fn`, `sizeof`/`alignof`/`offsetof`, `mem`/`io`/`cpu`, and radix literals work identically even when running without the LSP binary.
+
+## [0.18.0] - modern client + compiler discovery
+
+- Bundles **Lumenlance v1.5.0**, verified against Lumen compiler **v0.79.0**.
+- **Compiler discovery works out of the box**: configured `lumen.path`,
+  `LUMEN_HOME`, the per-user install at `%LOCALAPPDATA%\Lumen\bin`, a local
+  checkout during extension development, then `lumen` on PATH. The status bar
+  shows the active compiler version for `.lm` files, and the selected compiler
+  is forwarded to Lumenlance as `LUMEN_BIN` so LSP diagnostics use the same
+  binary as explicit check/build commands.
+- **New commands**: Check File, Emit Assembly, Start REPL, New Project, Initialize
+  Project, Select Compiler, Show Compiler Version, Toolchain Doctor, Restart
+  Language Server, and Show Language Server Output. Check/emit capture compiler
+  output in a dedicated "Lumen" channel.
+- **Task provider** for run/build/check of the active file, plus **snippets** for
+  functions, structs, enums, impls, matches, loops, try/catch, and imports.
+- **Watched files**: the client sends `**/*.lm` changes so cross-file navigation
+  refreshes when files change outside the editor.
+- **Code lenses**: reference counts on top-level declarations are clickable via
+  `lumen.showReferences`.
+- Added the global `round` builtin to completion/hover and grammar.
+- Corrected the VS Code engine floor to `^1.82.0` (the installed language-client
+  version requires it) and added tests for compiler discovery and package data.
+
 ## [0.17.0] - smarter enum + method intelligence
 
 - Bundles **Lumenlance v1.4.0** (rebuilt), verified against Lumen compiler **v0.79.0**.

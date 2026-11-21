@@ -9,7 +9,7 @@ function ok(cond, msg) {
   else { console.log("  FAIL " + msg); fails++; }
 }
 
-for (const f of ["src/extension.js", "src/lang.js", "src/symbols.js", "src/diagnostics.js", "src/compiler.js", "src/indent.js"]) {
+for (const f of ["src/extension.js", "src/client.js", "src/lang.js", "src/symbols.js", "src/diagnostics.js", "src/compiler.js", "src/indent.js"]) {
   try {
     execFileSync(process.execPath, ["--check", path.join(ROOT, f)]);
     ok(true, `node --check ${f}`);
@@ -33,18 +33,32 @@ Module._load = (req, parent, main) => (req === "vscode" ? stub : load.call(Modul
 const lang = require(path.join(ROOT, "src/lang.js"));
 Module._load = load;
 
-ok(lang.KW.length === 38, `38 keywords (got ${lang.KW.length})`);
-ok(Object.keys(lang.BUILTINS).length === 19, `19 builtins (got ${Object.keys(lang.BUILTINS).length})`);
+ok(lang.KW.length === 42, `42 keywords (got ${lang.KW.length})`);
+ok(Object.keys(lang.BUILTINS).length === 23, `23 builtins (got ${Object.keys(lang.BUILTINS).length})`);
 ok(!("sorted" in lang.BUILTINS), "no 'sorted' builtin");
 ok(Object.keys(lang.METHODS).length === 37, `37 methods (got ${Object.keys(lang.METHODS).length})`);
 const mods = Object.values(lang.MODULES).reduce((a, m) => a + Object.keys(m).length, 0);
-ok(mods === 115, `115 module funcs (got ${mods})`);
-ok(Object.keys(lang.MODULES).join(",") === "math,os,rand,time,json,net,cffi", "modules ok");
+ok(mods === 167, `167 module funcs (got ${mods})`);
+ok(Object.keys(lang.MODULES).join(",") === "math,os,rand,time,json,net,cffi,mem,io,cpu", "modules ok");
 
 const gram = fs.readFileSync(path.join(ROOT, "syntaxes/lumen.tmLanguage.json"), "utf8");
 const has = (w) => new RegExp("[(|]" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[|)]").test(gram);
 for (const b of Object.keys(lang.BUILTINS)) ok(has(b), `grammar has builtin '${b}'`);
 for (const m of Object.keys(lang.METHODS)) ok(has(m), `grammar has method '${m}'`);
+
+try {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  ok(pkg.version === "0.19.0", `package version 0.19.0 (got ${pkg.version})`);
+  ok(pkg.engines.vscode === "^1.82.0", "VS Code engine matches language client");
+  ok(Array.isArray(pkg.contributes.snippets) && pkg.contributes.snippets.length === 1,
+    "snippet contribution present");
+  ok(pkg.contributes.commands.some((c) => c.command === "lumen.check"),
+    "check command contributed");
+  JSON.parse(fs.readFileSync(path.join(ROOT, "snippets/lumen.json"), "utf8"));
+  ok(true, "snippets/lumen.json parses");
+} catch (e) {
+  ok(false, `package/snippets: ${e.message}`);
+}
 
 if (fails) { console.error(`\n${fails} check(s) FAILED`); process.exit(1); }
 console.log("\nlang.js: all checks passed.");

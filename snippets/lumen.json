@@ -1,0 +1,109 @@
+{
+  "Function": {
+    "prefix": "fn",
+    "body": ["fn ${1:name}(${2:args}):", "\t$0"],
+    "description": "Function definition"
+  },
+  "Main function": {
+    "prefix": "main",
+    "body": ["fn main():", "\t$0"],
+    "description": "Program entry point"
+  },
+  "If block": {
+    "prefix": "if",
+    "body": ["if ${1:condition}:", "\t$0"],
+    "description": "If block"
+  },
+  "Elif block": {
+    "prefix": "elif",
+    "body": ["elif ${1:condition}:", "\t$0"],
+    "description": "Else-if block"
+  },
+  "Else block": {
+    "prefix": "else",
+    "body": ["else:", "\t$0"],
+    "description": "Else block"
+  },
+  "For loop": {
+    "prefix": "for",
+    "body": ["for ${1:item} in ${2:iterable}:", "\t$0"],
+    "description": "For loop"
+  },
+  "While loop": {
+    "prefix": "while",
+    "body": ["while ${1:condition}:", "\t$0"],
+    "description": "While loop"
+  },
+  "Struct": {
+    "prefix": "struct",
+    "body": ["struct ${1:Name}:", "\t${2:field}: ${3:i64}", "\t$0"],
+    "description": "Struct declaration"
+  },
+  "Enum": {
+    "prefix": "enum",
+    "body": ["enum ${1:Name}:", "\t${2:Variant}", "\t$0"],
+    "description": "Enum declaration"
+  },
+  "Impl block": {
+    "prefix": "impl",
+    "body": ["impl ${1:Type}:", "\tfn ${2:method}(self, ${3:arg}):", "\t\t$0"],
+    "description": "Implementation block"
+  },
+  "Match": {
+    "prefix": "match",
+    "body": ["match ${1:value}:", "\tcase ${2:pattern}:", "\t\t$0"],
+    "description": "Match expression"
+  },
+  "Try/catch": {
+    "prefix": "try",
+    "body": ["try:", "\t${1}", "catch ${2:err}:", "\t$0"],
+    "description": "Try/catch block"
+  },
+  "Import": {
+    "prefix": "import",
+    "body": ["import ${1:module}"],
+    "description": "Import a module"
+  },
+  "From import": {
+    "prefix": "from",
+    "body": ["from ${1:module} import ${2:name}"],
+    "description": "Import names from a module"
+  },
+  "Const": {
+    "prefix": "const",
+    "body": ["const ${1:NAME}: ${2:i64} = ${0:0}"],
+    "description": "Compile-time constant declaration"
+  },
+  "Unsafe block": {
+    "prefix": "unsafe",
+    "body": ["unsafe:", "\t$0"],
+    "description": "Unsafe memory / pointer / hardware operations block"
+  },
+  "Repr(C) struct": {
+    "prefix": "reprc",
+    "body": ["repr(C)", "struct ${1:Name}:", "\t${2:field}: ${3:i64}", "\t$0"],
+    "description": "C-layout struct declaration"
+  },
+  "Repr(C, packed) struct": {
+    "prefix": "reprpacked",
+    "body": ["repr(C, packed)", "struct ${1:Name}:", "\t${2:field}: ${3:u8}", "\t$0"],
+    "description": "Byte-packed C-layout struct declaration"
+  },
+  "Extern C block": {
+    "prefix": "externc",
+    "body": ["extern \"C\" from \"${1:kernel32.dll}\":", "\tfn ${2:GetTickCount}() -> ${3:u32}", "\t$0"],
+    "description": "Foreign C ABI function block"
+  },
+  "Windows DriverEntry": {
+    "prefix": "driverentry",
+    "body": [
+      "const STATUS_SUCCESS: i32 = 0",
+      "",
+      "export fn DriverEntry(driver_object: *u8, registry_path: *u8) -> i32:",
+      "\tunsafe:",
+      "\t\t$0",
+      "\treturn STATUS_SUCCESS"
+    ],
+    "description": "Windows kernel driver entry point (--kind freestanding --target x86_64-pc-windows-msvc)"
+  }
+}

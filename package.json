@@ -1,12 +1,12 @@
 {
   "name": "lumen-lang",
   "displayName": "Lumen",
-  "description": "Syntax highlighting, indentation, autocomplete, hover, go-to-definition, references, rename, semantic highlighting, inlay type hints, compiler-backed diagnostics, and Run/Build for the Lumen programming language - powered by the Lumenlance language server.",
-  "version": "0.17.0",
+  "description": "Modern VS Code support for Lumen: compiler-backed diagnostics, Lumenlance intelligence (completion, hover, references, rename, inlay hints, code lenses, auto-imports), snippets, tasks, and Run/Build/REPL commands.",
+  "version": "0.19.0",
   "publisher": "JamesKnight0001",
   "license": "MIT",
   "engines": {
-    "vscode": "^1.60.0"
+    "vscode": "^1.82.0"
   },
   "categories": [
     "Programming Languages"
@@ -25,7 +25,7 @@
   "icon": "images/icon.png",
   "main": "./src/extension.js",
   "scripts": {
-    "test": "node test/tokenize.js && node test/lang.test.js && node test/symbols.test.js && node test/diagnostics.test.js && node test/compiler.test.js && node test/indent.test.js",
+    "test": "node test/tokenize.js && node test/lang.test.js && node test/symbols.test.js && node test/diagnostics.test.js && node test/compiler.test.js && node test/compiler_discovery.test.js && node test/indent.test.js",
     "build-server": "node scripts/bundle-server.js",
     "prepackage": "node scripts/bundle-server.js",
     "package": "vsce package"
@@ -39,7 +39,22 @@
     "vscode-textmate": "^9.1.0"
   },
   "activationEvents": [
-    "onLanguage:lumen"
+    "onLanguage:lumen",
+    "onCommand:lumen.run",
+    "onCommand:lumen.build",
+    "onCommand:lumen.check",
+    "onCommand:lumen.emit",
+    "onCommand:lumen.emitLlvm",
+    "onCommand:lumen.buildDriver",
+    "onCommand:lumen.repl",
+    "onCommand:lumen.newProject",
+    "onCommand:lumen.initProject",
+    "onCommand:lumen.selectCompiler",
+    "onCommand:lumen.version",
+    "onCommand:lumen.doctor",
+    "onCommand:lumen.showInfo",
+    "onCommand:lumen.restartServer",
+    "onCommand:lumen.showOutput"
   ],
   "contributes": {
     "languages": [
@@ -66,6 +81,12 @@
         "path": "./syntaxes/lumen.tmLanguage.json"
       }
     ],
+    "snippets": [
+      {
+        "language": "lumen",
+        "path": "./snippets/lumen.json"
+      }
+    ],
     "commands": [
       {
         "command": "lumen.run",
@@ -78,6 +99,84 @@
         "title": "Lumen: Build & Run Native Executable",
         "category": "Lumen",
         "icon": "$(tools)"
+      },
+      {
+        "command": "lumen.check",
+        "title": "Lumen: Check File",
+        "category": "Lumen",
+        "icon": "$(check)"
+      },
+      {
+        "command": "lumen.emit",
+        "title": "Lumen: Emit Assembly",
+        "category": "Lumen",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "lumen.emitLlvm",
+        "title": "Lumen: Emit LLVM IR",
+        "category": "Lumen",
+        "icon": "$(file-code)"
+      },
+      {
+        "command": "lumen.buildDriver",
+        "title": "Lumen: Build Windows Kernel Driver (.sys)",
+        "category": "Lumen",
+        "icon": "$(circuit-board)"
+      },
+      {
+        "command": "lumen.repl",
+        "title": "Lumen: Start REPL",
+        "category": "Lumen",
+        "icon": "$(terminal)"
+      },
+      {
+        "command": "lumen.newProject",
+        "title": "Lumen: New Project",
+        "category": "Lumen",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "lumen.initProject",
+        "title": "Lumen: Initialize Project in Current Folder",
+        "category": "Lumen",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "lumen.selectCompiler",
+        "title": "Lumen: Select Compiler",
+        "category": "Lumen",
+        "icon": "$(versions)"
+      },
+      {
+        "command": "lumen.version",
+        "title": "Lumen: Show Compiler Version",
+        "category": "Lumen",
+        "icon": "$(info)"
+      },
+      {
+        "command": "lumen.doctor",
+        "title": "Lumen: Run Toolchain Doctor",
+        "category": "Lumen",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "lumen.showInfo",
+        "title": "Lumen: Show Compiler & Server Info",
+        "category": "Lumen",
+        "icon": "$(info)"
+      },
+      {
+        "command": "lumen.restartServer",
+        "title": "Lumen: Restart Language Server",
+        "category": "Lumen",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "lumen.showOutput",
+        "title": "Lumen: Show Language Server Output",
+        "category": "Lumen",
+        "icon": "$(output)"
       }
     ],
     "menus": {
@@ -103,6 +202,16 @@
           "command": "lumen.build",
           "when": "resourceLangId == lumen",
           "group": "lumen@2"
+        },
+        {
+          "command": "lumen.check",
+          "when": "resourceLangId == lumen",
+          "group": "lumen@3"
+        },
+        {
+          "command": "lumen.emit",
+          "when": "resourceLangId == lumen",
+          "group": "lumen@4"
         }
       ],
       "commandPalette": [
@@ -112,6 +221,14 @@
         },
         {
           "command": "lumen.build",
+          "when": "resourceLangId == lumen"
+        },
+        {
+          "command": "lumen.check",
+          "when": "resourceLangId == lumen"
+        },
+        {
+          "command": "lumen.emit",
           "when": "resourceLangId == lumen"
         }
       ]
@@ -128,13 +245,36 @@
         "when": "resourceLangId == lumen"
       }
     ],
+    "taskDefinitions": [
+      {
+        "type": "lumen",
+        "required": [
+          "command"
+        ],
+        "properties": {
+          "command": {
+            "type": "string",
+            "enum": [
+              "run",
+              "build",
+              "check"
+            ],
+            "description": "Lumen compiler action"
+          },
+          "file": {
+            "type": "string",
+            "description": "Absolute path to the .lm file"
+          }
+        }
+      }
+    ],
     "configuration": {
       "title": "Lumen",
       "properties": {
         "lumen.path": {
           "type": "string",
           "default": "lumen",
-          "description": "Path to the lumen executable. Leave as 'lumen' to auto-detect: the extension uses the per-user install at %LOCALAPPDATA%\\Lumen\\bin\\lumen.exe if present, otherwise 'lumen' on your PATH. Set an absolute path to override (e.g. .../compiler/target/release/lumen.exe)."
+          "description": "Path to the lumen executable. Leave as 'lumen' to auto-detect: the extension checks LUMEN_HOME, the per-user install at %LOCALAPPDATA%\\Lumen\\bin\\lumen.exe, a local checkout during development, then 'lumen' on PATH. Set an absolute path to override (e.g. .../compiler/target/release/lumen.exe)."
         },
         "lumen.diagnostics": {
           "type": "boolean",

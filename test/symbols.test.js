@@ -22,17 +22,20 @@ Module._load = load;
 
 const src = `# structs and methods
 
+const MASK: i64 = 0xFF
+
+repr(C, packed)
 struct Point:
-    x: i64
+    volatile x: i64
     y: i64
 
 impl Point:
     fn dist_sq(self):
         return self.x * self.x + self.y * self.y
 
-fn main():
+export unsafe fn main():
     let p = Point(3, 4)
-    print(p.dist_sq())
+    print(p.dist_sq() + MASK)
 `;
 
 const lines = src.split("\n");
@@ -46,17 +49,18 @@ const doc = {
 const syms = S.scan(doc);
 const find = (n) => syms.filter((s) => s.name === n);
 
+ok(find("MASK").length === 1, "MASK parsed as const symbol");
 ok(find("Point").some((s) => s.kind === "Struct"), "Point parsed as struct");
-ok(find("x").some((s) => s.kind === "Field" && s.parent === "Point"), "field x has parent Point");
+ok(find("x").some((s) => s.kind === "Field" && s.parent === "Point"), "volatile field x has parent Point");
 ok(find("dist_sq").some((s) => s.kind === "Method" && s.parent === "Point"),
    "dist_sq is a method of Point");
-ok(find("main").some((s) => s.kind === "Function" && !s.parent), "main is a top-level function");
+ok(find("main").some((s) => s.kind === "Function" && !s.parent), "export unsafe fn main is a top-level function");
 ok(find("p").some((s) => s.kind === "Variable"), "p parsed as variable");
 
-const r = S.resolve(syms, "dist_sq", 12);
+const r = S.resolve(syms, "dist_sq", 15);
 ok(r && r.parent === "Point", "resolve(dist_sq) -> method of Point");
 
-const rp = S.resolve(syms, "p", 12);
+const rp = S.resolve(syms, "p", 15);
 ok(rp && rp.detail.startsWith("let p"), "resolve(p) -> let binding");
 
 if (fails) { console.error(`\n${fails} FAILED`); process.exit(1); }

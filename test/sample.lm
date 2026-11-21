@@ -10,6 +10,16 @@ extern "C" from "msvcrt.dll":
     fn sqrt(x: f64) -> f64
     fn pow(base: f64, exp: f64) -> f64
 
+const PAGE_MASK: i64 = 0xFFFF_F000
+const FLAG_READY: i64 = 0b1010_0101
+const PERM_OCT: i64 = 0o755
+
+repr(C, packed)
+struct HwPacket:
+    volatile status: u32
+    tag: u8
+    payload: [u8; 16]
+
 struct Point:
     x: f64
     y: f64
@@ -57,6 +67,7 @@ fn main():
     print(nums.contains(4))
     print(math.pi())
     print(math.gcd(12, 18))
+    print(round(3.6))
     print(os.cwd())
     let m = {"a": 1, "b": 2}
     print(m.keys())
@@ -71,6 +82,16 @@ fn main():
     print(f"dist = {p.dist()} for {s.lower()}")
     print(1.5e-3, 2.0e10, 1_000_000)   # floats w/ exponent + underscored int
     let r = sqrt(2.0)        # FFI call
+    let mut bits = (PAGE_MASK & 0xFF00) | (FLAG_READY ^ PERM_OCT)
+    bits <<= 2
+    bits >>= 1
+    bits &= ~0x0F
+    unsafe:
+        let buf = mem.alloc(sizeof(HwPacket))
+        mem.write_i32(buf, bits)
+        let _align = alignof(HwPacket)
+        let _off = offsetof(HwPacket, tag)
+        mem.free(buf)
     for i in 0..len(nums):
         print(i, nums[i])
     try:

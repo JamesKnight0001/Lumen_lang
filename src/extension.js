@@ -1,10 +1,29 @@
 const vscode = require("vscode");
 const path = require("path");
 const fs = require("fs");
-const { startClient, stopClient } = require("./client");
+const cp = require("child_process");
+const os = require("os");
+const compiler = require("./compiler");
+const {
+  startClient,
+  stopClient,
+  restartClient,
+  showServerOutput,
+  serverBinary,
+} = require("./client");
 
 const termName = "Lumen";
 let statusItem;
+let outputChannel;
+let contextRef;
+
+function getConfig() {
+  return vscode.workspace.getConfiguration("lumen");
+}
+
+function getPathConfig() {
+  return getConfig().get("path");
+}
 
 function getTerminal() {
   let term = vscode.window.terminals.find((t) => t.name === termName);
@@ -16,19 +35,20 @@ function quote(p) {
   return /\s/.test(p) ? `"${p}"` : p;
 }
 
-function installedBin() {
-  if (process.platform !== "win32") return null;
-  const base = process.env.LOCALAPPDATA;
-  if (!base) return null;
-  const p = path.join(base, "Lumen", "bin", "lumen.exe");
-  return fs.existsSync(p) ? p : null;
+function workspaceRoot() {
+  const f = vscode.workspace.workspaceFolders;
+  return f && f.length ? f[0].uri.fsPath : null;
 }
 
 function lumenBin() {
-  const cfg = vscode.workspace.getConfiguration("lumen");
-  const set = cfg.get("path");
-  if (set && set !== "lumen") return set;
-  return installedBin() || "lumen";
+  return compiler.lumenBin(getPathConfig);
+}
+
+function output() {
+  if (!outputChannel) {
+    outputChannel = vscode.window.createOutputChannel("Lumen");
+  }
+  return outputChannel;
 }
 
 function shellKind() {
@@ -96,30 +116,357 @@ async function run(mode) {
   }
 }
 
-function syncStatus(ed) {
+function runCaptured(args, title, onDone) {
+  const bin = compiler.resolveCompiler(getPathConfig);
+  const channel = output();
+  channel.show(true);
+  const rendered = [bin.path, ...args].map((s) => (/\s/.test(s) ? `"${s}"` : s)).join(" ");
+  channel.appendLine(`> ${rendered}`);
+  cp.execFile(
+    bin.path,
+    args,
+    { cwd: workspaceRoot() || undefined, timeout: 60000, maxBuffer: 32 * 1024 * 1024 },
+    (err, stdout, stderr) => {
+      if (stdout) channel.append(stdout);
+      if (stderr) channel.append(stderr);
+      const failed = !!err;
+      if (failed) {
+        const msg = (stderr || stdout || err.message || "").trim();
+        channel.appendLine(`\n[${title}] failed${msg ? `: ${msg.split(/\r?\n/)[0]}` : ""}`);
+      } else {
+        channel.appendLine(`\n[${title}] ok`);
+      }
+      if (onDone) onDone({ err, stdout: stdout || "", stderr: stderr || "", bin });
+    }
+  );
+}
+
+async function checkFile() {
+  const file = await activeFile();
+  if (!file) return;
+  runCaptured(["check", file], "check", ({ err }) => {
+    if (err) vscode.window.showErrorMessage("Lumen: check failed. See the Lumen output.");
+    else vscode.window.showInformationMessage("Lumen: check passed.");
+  });
+}
+
+async function emitFile() {
+  const file = await activeFile();
+  if (!file) return;
+  runCaptured(["emit", file], "emit", async ({ err, stdout }) => {
+    if (err) {
+      vscode.window.showErrorMessage("Lumen: emit failed. See the Lumen output.");
+      return;
+    }
+    const doc = await vscode.workspace.openTextDocument({
+      content: stdout,
+      language: "plaintext",
+    });
+    await vscode.window.showTextDocument(doc, { preview: false });
+  });
+}
+
+async function emitLlvmFile() {
+  const file = await activeFile();
+  if (!file) return;
+  runCaptured(["emit", "--backend", "llvm", file], "emit llvm", async ({ err, stdout }) => {
+    if (err) {
+      vscode.window.showErrorMessage("Lumen: emit LLVM IR failed. See the Lumen output.");
+      return;
+    }
+    const doc = await vscode.workspace.openTextDocument({
+      content: stdout,
+      language: "plaintext",
+    });
+    await vscode.window.showTextDocument(doc, { preview: false });
+  });
+}
+
+async function buildDriverFile() {
+  const file = await activeFile();
+  if (!file) return;
+  const sys = file.replace(/\.lm$/i, ".sys");
+  runCaptured(
+    ["build", file, "--kind", "freestanding", "--target", "x86_64-pc-windows-msvc", "-o", sys],
+    "build driver",
+    ({ err }) => {
+      if (err) vscode.window.showErrorMessage("Lumen: Windows driver (.sys) build failed. See the Lumen output.");
+      else vscode.window.showInformationMessage(`Lumen: built Windows driver ${sys}`);
+    }
+  );
+}
+
+async function scaffoldProject(kind) {
+  let name = null;
+  if (kind === "new") {
+    name = await vscode.window.showInputBox({
+      prompt: "New Lumen project name",
+      placeHolder: "hello-lumen",
+      validateInput: (v) =>
+        /^[A-Za-z0-9_.-]+$/.test(v) && v !== "." && v !== ".."
+          ? null
+          : "Use letters, digits, _, ., or - (not . or ..)",
+    });
+    if (!name) return;
+  } else if (!workspaceRoot()) {
+    vscode.window.showErrorMessage("Lumen: open a folder before initializing a project.");
+    return;
+  }
+  const cwd = workspaceRoot() || os.homedir();
+  const args = kind === "new" ? ["new", name] : ["init"];
+  runCaptured(args, kind === "new" ? "new project" : "init project", async ({ err, stdout }) => {
+    if (err) {
+      vscode.window.showErrorMessage("Lumen: project scaffold failed. See the Lumen output.");
+      return;
+    }
+    const target = kind === "new" ? path.join(cwd, name) : cwd;
+    const pick = await vscode.window.showInformationMessage(
+      `Lumen: created ${target}`,
+      "Open Folder"
+    );
+    if (pick === "Open Folder") {
+      await vscode.commands.executeCommand("vscode.openFolder", vscode.Uri.file(target), {
+        forceNewWindow: true,
+      });
+    }
+  });
+}
+
+function startRepl() {
+  const term = getTerminal();
+  term.show(true);
+  term.sendText(`${invoke(quote(lumenBin()), shellKind())} repl`);
+}
+
+async function selectCompiler() {
+  const candidates = compiler.compilerCandidates(getPathConfig);
+  const current = compiler.resolveCompiler(getPathConfig);
+  const items = candidates.map((c) => {
+    const exists = c.path === "lumen" || fs.existsSync(c.path);
+    return {
+      label: c.path,
+      description: c.source,
+      detail: exists ? "available" : "not found",
+      picked: c.path === current.path,
+      candidate: c,
+    };
+  });
+  const choice = await vscode.window.showQuickPick(items, {
+    title: "Lumen: Select Compiler",
+    placeHolder: "Choose the lumen executable used for run, build, and diagnostics",
+  });
+  if (!choice) return;
+  const target = vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length
+    ? vscode.ConfigurationTarget.Workspace
+    : vscode.ConfigurationTarget.Global;
+  await getConfig().update("path", choice.candidate.path, target);
+  refreshStatus();
+  vscode.window.showInformationMessage(`Lumen: compiler set to ${choice.candidate.path}`);
+}
+
+async function runDoctor() {
+  runCaptured(["doctor"], "doctor", ({ err }) => {
+    if (err) vscode.window.showWarningMessage("Lumen: doctor found issues. See the Lumen output.");
+    else vscode.window.showInformationMessage("Lumen: toolchain looks good.");
+  });
+}
+
+async function showCompilerVersion() {
+  const info = await new Promise((resolve) => compiler.version(getPathConfig, resolve));
+  const channel = output();
+  channel.show(true);
+  if (!info.ok) {
+    channel.appendLine(`compiler: ${info.bin}`);
+    channel.appendLine(`version check failed: ${info.error}`);
+    vscode.window.showErrorMessage("Lumen: compiler not available. See the Lumen output.");
+    refreshStatus();
+    return;
+  }
+  channel.appendLine(`compiler: ${info.bin}`);
+  channel.appendLine(info.version);
+  vscode.window.showInformationMessage(`Lumen: ${info.version}`);
+  refreshStatus();
+}
+
+async function showInfo() {
+  const resolved = compiler.resolveCompiler(getPathConfig);
+  const channel = output();
+  channel.show(true);
+  channel.appendLine("Lumen extension");
+  channel.appendLine(`compiler path: ${resolved.path}`);
+  channel.appendLine(`compiler source: ${resolved.source}`);
+  channel.appendLine(`LSP enabled: ${getConfig().get("lsp.enabled") !== false}`);
+  const server = serverBinary(contextRef, getConfig());
+  channel.appendLine(`server: ${server || "(bundled binary not found)"}`);
+  await new Promise((resolve) => {
+    compiler.version(getPathConfig, (info) => {
+      channel.appendLine(info.ok ? `compiler version: ${info.version}` : `compiler version: unavailable (${info.error})`);
+      resolve();
+    });
+  });
+}
+
+async function restartLanguageServer() {
+  const client = await restartClient(contextRef, getConfig());
+  if (client) {
+    vscode.window.showInformationMessage("Lumen: language server restarted.");
+  } else {
+    vscode.window.showWarningMessage(
+      "Lumen: server binary not found; using in-process providers."
+    );
+  }
+  refreshStatus();
+}
+
+async function showReferences(arg) {
+  if (!arg || !arg.uri || !Array.isArray(arg.locations)) return;
+  let uri;
+  try {
+    uri = vscode.Uri.parse(arg.uri);
+  } catch (_) {
+    return;
+  }
+  const position = new vscode.Position(arg.line || 0, arg.character || 0);
+  const locations = arg.locations.map((loc) => {
+    const u = typeof loc.uri === "string" ? vscode.Uri.parse(loc.uri) : uri;
+    const r = loc.range || {};
+    const start = new vscode.Position(r.start?.line || 0, r.start?.character || 0);
+    const end = new vscode.Position(r.end?.line || 0, r.end?.character || 0);
+    return new vscode.Location(u, new vscode.Range(start, end));
+  });
+  await vscode.commands.executeCommand("editor.action.showReferences", uri, position, locations);
+}
+
+let compilerVersion = null;
+let versionPending = false;
+
+async function refreshStatus() {
   if (!statusItem) return;
-  if (ed && ed.document.languageId === "lumen") statusItem.show();
-  else statusItem.hide();
+  const ed = vscode.window.activeTextEditor;
+  const isLumen = !!ed && ed.document.languageId === "lumen";
+  if (!isLumen) {
+    statusItem.hide();
+    return;
+  }
+  statusItem.show();
+  const bin = compiler.resolveCompiler(getPathConfig);
+  statusItem.text = compilerVersion ? `$(flame) Lumen ${compilerVersion}` : "$(flame) Lumen";
+  statusItem.tooltip = [
+    compilerVersion ? `Lumen ${compilerVersion}` : "Lumen compiler",
+    bin.path,
+    `source: ${bin.source}`,
+    "Click for compiler and language-server info",
+  ].join("\n");
+
+  if (!compilerVersion && !versionPending) {
+    versionPending = true;
+    compiler.version(getPathConfig, (info) => {
+      versionPending = false;
+      if (info.ok) {
+        compilerVersion = info.version.replace(/^Lumen\s+/i, "");
+        refreshStatus();
+      }
+    });
+  }
+}
+
+function syncStatus() {
+  refreshStatus();
+}
+
+function registerCommands(context) {
+  const reg = (id, fn) => context.subscriptions.push(vscode.commands.registerCommand(id, fn));
+  reg("lumen.run", () => run("run"));
+  reg("lumen.build", () => run("build"));
+  reg("lumen.check", checkFile);
+  reg("lumen.emit", emitFile);
+  reg("lumen.emitLlvm", emitLlvmFile);
+  reg("lumen.buildDriver", buildDriverFile);
+  reg("lumen.repl", startRepl);
+  reg("lumen.newProject", () => scaffoldProject("new"));
+  reg("lumen.initProject", () => scaffoldProject("init"));
+  reg("lumen.selectCompiler", selectCompiler);
+  reg("lumen.version", showCompilerVersion);
+  reg("lumen.doctor", runDoctor);
+  reg("lumen.showInfo", showInfo);
+  reg("lumen.restartServer", restartLanguageServer);
+  reg("lumen.showOutput", () => showServerOutput(output()));
+  reg("lumen.showReferences", showReferences);
+}
+
+function lumenTasks() {
+  const ed = vscode.window.activeTextEditor;
+  if (!ed || ed.document.languageId !== "lumen") return [];
+  const file = ed.document.fileName;
+  const bin = lumenBin();
+  const exe = process.platform === "win32"
+    ? file.replace(/\.lm$/i, ".exe")
+    : file.replace(/\.lm$/i, "");
+  const make = (command, args, label) =>
+    new vscode.Task(
+      { type: "lumen", command, file },
+      vscode.TaskScope.Workspace,
+      label,
+      "lumen",
+      new vscode.ProcessExecution(bin, args),
+      []
+    );
+  const runTask = make("run", ["run", file], "Lumen: run current file");
+  const buildTask = make(
+    "build",
+    ["build", file, "-o", exe],
+    "Lumen: build current file"
+  );
+  buildTask.group = vscode.TaskGroup.Build;
+  const checkTask = make("check", ["check", file], "Lumen: check current file");
+  checkTask.group = vscode.TaskGroup.Test;
+  const sys = file.replace(/\.lm$/i, ".sys");
+  const driverTask = make(
+    "build-driver",
+    ["build", file, "--kind", "freestanding", "--target", "x86_64-pc-windows-msvc", "-o", sys],
+    "Lumen: build Windows kernel driver (.sys)"
+  );
+  driverTask.group = vscode.TaskGroup.Build;
+  return [runTask, buildTask, driverTask, checkTask];
+}
+
+function registerTasks(context) {
+  context.subscriptions.push(
+    vscode.tasks.registerTaskProvider("lumen", {
+      provideTasks: lumenTasks,
+      resolveTask(task) {
+        return task;
+      },
+    })
+  );
 }
 
 function activate(context) {
-  context.subscriptions.push(
-    vscode.commands.registerCommand("lumen.run", () => run("run")),
-    vscode.commands.registerCommand("lumen.build", () => run("build"))
-  );
+  contextRef = context;
+  compiler.setExtensionPath(context.extensionPath);
+  registerCommands(context);
+  registerTasks(context);
 
   statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
-  statusItem.command = "lumen.run";
-  statusItem.text = "$(play) Run Lumen";
-  statusItem.tooltip = "Run the current Lumen file";
+  statusItem.command = "lumen.showInfo";
+  statusItem.text = "$(flame) Lumen";
+  statusItem.tooltip = "Lumen compiler and language server";
   context.subscriptions.push(statusItem);
 
   context.subscriptions.push(vscode.window.onDidChangeActiveTextEditor(syncStatus));
-  syncStatus(vscode.window.activeTextEditor);
+  context.subscriptions.push(
+    vscode.workspace.onDidChangeConfiguration((e) => {
+      if (e.affectsConfiguration("lumen.path") || e.affectsConfiguration("lumen.lsp")) {
+        compilerVersion = null;
+        refreshStatus();
+      }
+    })
+  );
+  syncStatus();
 
-  const cfg = vscode.workspace.getConfiguration();
+  const cfg = getConfig();
   let lspStarted = false;
-  if (cfg.get("lumen.lsp.enabled") !== false) {
+  if (cfg.get("lsp.enabled") !== false) {
     try {
       lspStarted = !!startClient(context, cfg);
     } catch (_) {
@@ -135,7 +482,8 @@ function activate(context) {
   }
 }
 
-function deactivate() {}
+function deactivate() {
+  return stopClient();
+}
 
 module.exports = { activate, deactivate };
-

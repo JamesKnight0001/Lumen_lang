@@ -2,11 +2,11 @@ const vscode = require("vscode");
 const syms = require("./symbols");
 
 const KW = [
-  "let", "mut", "fn", "if", "elif", "else", "for", "in", "while", "return",
+  "let", "mut", "const", "fn", "if", "elif", "else", "for", "in", "while", "return",
   "match", "case", "struct", "enum", "trait", "impl", "import", "from", "as",
-  "export", "extern", "dynamic", "weak", "and", "or", "not", "true", "false",
-  "nil", "break", "continue", "try", "catch", "raise", "do", "end", "self",
-  "with",
+  "export", "extern", "repr", "unsafe", "volatile", "dynamic", "weak", "and", "or",
+  "not", "true", "false", "nil", "break", "continue", "try", "catch", "raise",
+  "do", "end", "self", "with",
 ];
 
 const TYPES = [
@@ -27,6 +27,7 @@ const BUILTINS = {
   min:      { sig: "min(a, b, ...) | min(list)", doc: "Smallest value." },
   max:      { sig: "max(a, b, ...) | max(list)", doc: "Largest value." },
   abs:      { sig: "abs(x) -> number",    doc: "Absolute value." },
+  round:    { sig: "round(x) -> number",  doc: "Round to the nearest integer." },
   ord:      { sig: "ord(ch) -> int",      doc: "Code point of a 1-char string." },
   chr:      { sig: "chr(n) -> str",       doc: "1-char string for a code point." },
   is_digit: { sig: "is_digit(s) -> bool", doc: "All chars are digits." },
@@ -34,6 +35,9 @@ const BUILTINS = {
   is_space: { sig: "is_space(s) -> bool", doc: "All chars are whitespace." },
   assert:   { sig: "assert(cond, msg?)",  doc: "Abort if cond is false." },
   drop:     { sig: "drop(x)",             doc: "Release a value / resource." },
+  sizeof:   { sig: "sizeof(T) -> int",    doc: "Compile-time byte size of a scalar, pointer, fixed array, or repr(C) struct." },
+  alignof:  { sig: "alignof(T) -> int",   doc: "Compile-time byte alignment of a scalar, pointer, fixed array, or repr(C) struct." },
+  offsetof: { sig: "offsetof(Struct, field) -> int", doc: "Compile-time byte offset of a field inside a repr(C) struct." },
 };
 
 const METHODS = {
@@ -105,6 +109,21 @@ const MODULES = {
     get_i64: 2, get_ptr: 2, get_f32: 2, get_f64: 2, vcall: 4, peek_i64: 1,
     poke_i64: 2, peek_i32: 1, poke_i32: 2, str_ptr: 1, guid: 1, callback: 1,
   },
+  mem: {
+    alloc: 1, realloc: 2, free: 1, copy: 3, set: 3, cmp: 3, null: 0, fence: 0,
+    read_i8: 1, read_u8: 1, read_i16: 1, read_u16: 1, read_i32: 1, read_u32: 1,
+    read_i64: 1, read_u64: 1, read_f32: 1, read_f64: 1, read_ptr: 1,
+    write_i8: 2, write_u8: 2, write_i16: 2, write_u16: 2, write_i32: 2, write_u32: 2,
+    write_i64: 2, write_u64: 2, write_f32: 2, write_f64: 2, write_ptr: 2,
+    vread_u8: 1, vread_u16: 1, vread_u32: 1, vread_u64: 1, vread_i32: 1, vread_i64: 1,
+    vwrite_u8: 2, vwrite_u16: 2, vwrite_u32: 2, vwrite_u64: 2, vwrite_i32: 2, vwrite_i64: 2,
+  },
+  io: {
+    in8: 1, in16: 1, in32: 1, out8: 2, out16: 2, out32: 2,
+  },
+  cpu: {
+    hlt: 0, cli: 0, sti: 0, pause: 0,
+  },
 };
 const MODS = Object.keys(MODULES);
 
@@ -116,6 +135,9 @@ const SNIPS = [
   ["for",    "for ${1:item} in ${2:iter}:\n\t$0",          "for"],
   ["while",  "while ${1:cond}:\n\t$0",                      "while"],
   ["struct", "struct ${1:Name}:\n\t$0",                    "struct"],
+  ["repr",   "repr(C)\nstruct ${1:Name}:\n\t${2:field}: ${3:i64}\n\t$0", "repr(C) struct"],
+  ["const",  "const ${1:NAME} = ${0:0}",                   "const"],
+  ["unsafe", "unsafe:\n\t$0",                              "unsafe"],
   ["enum",   "enum ${1:Name}:\n\t$0",                      "enum"],
   ["trait",  "trait ${1:Name}:\n\t$0",                     "trait"],
   ["impl",   "impl ${1:Name}:\n\t$0",                       "impl"],

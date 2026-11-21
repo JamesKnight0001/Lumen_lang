@@ -116,6 +116,26 @@
     "definitions": {
       "patterns": [
         {
+          "comment": "repr(C) and repr(C, packed) layout attribute",
+          "match": "\\b(repr)\\s*(\\()\\s*(C)(?:\\s*(,)\\s*(packed))?\\s*(\\))",
+          "captures": {
+            "1": { "name": "storage.modifier.repr.lumen" },
+            "2": { "name": "meta.brace.round.lumen" },
+            "3": { "name": "constant.language.repr.lumen" },
+            "4": { "name": "punctuation.separator.lumen" },
+            "5": { "name": "storage.modifier.packed.lumen" },
+            "6": { "name": "meta.brace.round.lumen" }
+          }
+        },
+        {
+          "comment": "const NAME [: Type] = value",
+          "match": "\\b(const)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "storage.modifier.const.lumen" },
+            "2": { "name": "variable.other.constant.lumen" }
+          }
+        },
+        {
           "comment": "fn name(...) definition",
           "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
@@ -141,10 +161,11 @@
         },
         {
           "comment": "return type arrow annotation",
-          "match": "(->)\\s*([A-Za-z_][A-Za-z0-9_]*)",
+          "match": "(->)\\s*(\\*+)?([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": { "name": "keyword.operator.arrow.lumen" },
-            "2": { "name": "entity.name.type.lumen" }
+            "2": { "name": "keyword.operator.pointer.lumen" },
+            "3": { "name": "entity.name.type.lumen" }
           }
         }
       ]
@@ -164,7 +185,7 @@
       "patterns": [
         {
           "name": "keyword.control.lumen",
-          "match": "\\b(if|elif|else|for|while|in|return|break|continue|match|case|try|catch|raise|with|do|end)\\b"
+          "match": "\\b(if|elif|else|for|while|in|return|break|continue|match|case|try|catch|raise|with|do|end|unsafe)\\b"
         },
         {
           "name": "keyword.control.import.lumen",
@@ -172,7 +193,7 @@
         },
         {
           "name": "storage.type.lumen",
-          "match": "\\b(fn|let|mut|struct|enum|trait|impl|extern|dynamic|weak)\\b"
+          "match": "\\b(fn|let|mut|const|struct|enum|trait|impl|extern|repr|unsafe|volatile|dynamic|weak)\\b"
         },
         {
           "name": "keyword.operator.logical.lumen",
@@ -195,6 +216,18 @@
     "numbers": {
       "patterns": [
         {
+          "name": "constant.numeric.hex.lumen",
+          "match": "\\b0[xX][0-9a-fA-F][0-9a-fA-F_]*\\b"
+        },
+        {
+          "name": "constant.numeric.binary.lumen",
+          "match": "\\b0[bB][01][01_]*\\b"
+        },
+        {
+          "name": "constant.numeric.octal.lumen",
+          "match": "\\b0[oO][0-7][0-7_]*\\b"
+        },
+        {
           "name": "constant.numeric.float.lumen",
           "match": "\\b[0-9][0-9_]*(\\.[0-9][0-9_]*([eE][+-]?[0-9]+)?|[eE][+-]?[0-9]+)\\b"
         },
@@ -207,15 +240,15 @@
 
     "types": {
       "name": "support.type.lumen",
-      "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|int|float|bool|str|list|map|ptr|struct|nil|fn)\\b(?=\\s*[,)\\]:=\\n]|\\s*$)"
+      "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|int|float|bool|str|list|map|ptr|struct|nil|fn)\\b(?=\\s*[,);\\]:=\\n]|\\s*$)"
     },
 
     "builtins": {
       "patterns": [
         {
-          "comment": "global builtin functions, only when called",
+          "comment": "global builtin functions and compile-time layout intrinsics, only when called",
           "name": "support.function.builtin.lumen",
-          "match": "\\b(print|len|str|int|float|type|input|range|sum|min|max|abs|ord|chr|is_digit|is_alpha|is_space|assert|drop)\\b(?=\\s*\\()"
+          "match": "\\b(print|len|str|int|float|type|input|range|sum|min|max|abs|round|ord|chr|is_digit|is_alpha|is_space|assert|drop|sizeof|alignof|offsetof)\\b(?=\\s*\\()"
         }
       ]
     },
@@ -278,6 +311,30 @@
             "2": { "name": "punctuation.accessor.lumen" },
             "3": { "name": "support.function.builtin.lumen" }
           }
+        },
+        {
+          "match": "\\b(mem)\\b(\\.)(alloc|realloc|free|copy|set|cmp|null|fence|read_i8|read_u8|read_i16|read_u16|read_i32|read_u32|read_i64|read_u64|read_f32|read_f64|read_ptr|write_i8|write_u8|write_i16|write_u16|write_i32|write_u32|write_i64|write_u64|write_f32|write_f64|write_ptr|vread_u8|vread_u16|vread_u32|vread_u64|vread_i32|vread_i64|vwrite_u8|vwrite_u16|vwrite_u32|vwrite_u64|vwrite_i32|vwrite_i64)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(io)\\b(\\.)(in8|in16|in32|out8|out16|out32)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(cpu)\\b(\\.)(hlt|cli|sti|pause)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
         }
       ]
     },
@@ -285,7 +342,7 @@
     "modules": {
       "comment": "built-in module namespaces, when used as a bare qualifier",
       "name": "support.class.module.lumen",
-      "match": "\\b(math|os|rand|json|time|net|cffi)\\b(?=\\s*\\.)"
+      "match": "\\b(math|os|rand|json|time|net|cffi|mem|io|cpu)\\b(?=\\s*\\.)"
     },
 
     "enum-access": {
@@ -322,8 +379,10 @@
     "operators": {
       "patterns": [
         { "name": "keyword.operator.arrow.lumen", "match": "->" },
-        { "name": "keyword.operator.assignment.compound.lumen", "match": "(\\+=|-=|\\*=|/=|%=)" },
-        { "name": "keyword.operator.comparison.lumen", "match": "(==|!=|<=|>=|<|>)" },
+        { "name": "keyword.operator.assignment.compound.lumen", "match": "(<<=|>>=|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=)" },
+        { "name": "keyword.operator.comparison.lumen", "match": "(==|!=|<=|>=)" },
+        { "name": "keyword.operator.bitwise.lumen", "match": "(<<|>>|&|\\||\\^|~)" },
+        { "name": "keyword.operator.comparison.lumen", "match": "(<|>)" },
         { "name": "keyword.operator.range.lumen", "match": "\\.\\." },
         { "name": "keyword.operator.arithmetic.lumen", "match": "(\\*\\*|\\+|-|\\*|/|%)" },
         { "name": "keyword.operator.assignment.lumen", "match": "=" }
@@ -332,7 +391,7 @@
 
     "punctuation": {
       "patterns": [
-        { "name": "punctuation.separator.lumen", "match": "[,:]" },
+        { "name": "punctuation.separator.lumen", "match": "[,:;]" },
         { "name": "punctuation.accessor.lumen", "match": "\\." },
         { "name": "meta.brace.round.lumen", "match": "[()]" },
         { "name": "meta.brace.square.lumen", "match": "[\\[\\]]" },

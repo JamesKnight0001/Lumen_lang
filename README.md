@@ -1,73 +1,39 @@
-# Lumen for VS Code
+# Lumen for VS Code (`v0.19.0`)
 
-VS Code support for the [Lumen](https://github.com/JamesKnight0001/Lumen) language (`.lm`), powered by the bundled **Lumenlance** language server.
-**LumenLance** is Closed sourced, I will be the one providing it.
-
-Tracks Lumen compiler **v0.77** - relative imports (`.mod` / `..mod`), default
-function arguments (`fn f(x=2)`), and numeric map keys are all recognized.
-
-## Version
-Syntax Highlighter version: v0.15.0
+Official Visual Studio Code extension for the [**Lumen**](https://github.com/JamesKnight0001/Lumen) programming language (`v0.79.0`), bundling the [**Lumenlance v1.6.0**](https://github.com/JamesKnight0001/Lumenlance) Rust language server.
 
 ## Features
 
-- Syntax highlighting and indentation support
-- Autocomplete for keywords, types, builtins, modules, methods, and snippets
-- Hover, signature help, and inlay type hints
-- Go-to-definition, references, and rename
-- Semantic highlighting, outline view, and breadcrumbs
-- Compiler-backed diagnostics via `lumen check`
-- Optional smart dedent after `return`, `break`, `continue`, and `raise`
-- **F5**: Run current file
-- **Ctrl+F5**: Build and run native executable
+- **Full Syntax Highlighting (`syntaxes/lumen.tmLanguage.json`)**:
+  - Core syntax: functions, closures, structs, `impl` methods, `enum` variants (`Color.Red`), `match`/`case`, `try`/`catch`/`raise`, f-strings (`f"..."`), and block comments (`#[ ... ]#`).
+  - Systems & low-level syntax: `const` declarations, hex (`0xDEAD_BEEF`), binary (`0b1010_0101`), and octal (`0o755`) numbers with `_`, bitwise and shift operators (`&`, `|`, `^`, `~`, `<<`, `>>`, `&=`, `|=`, `^=`, `<<=`, `>>=`), `repr(C)` and `repr(C, packed)` attributes, `unsafe:` blocks, `volatile` MMIO fields, pointer types (`*T`, `**T`), fixed-size arrays (`[T; N]`), and layout intrinsics (`sizeof`, `alignof`, `offsetof`).
+  - All 10 built-in modules and 167 module functions (`math`, `os`, `rand`, `time`, `json`, `net`, `cffi`, `mem`, `io`, `cpu`).
+- **Lumenlance v1.6.0 Language Intelligence**:
+  - Compiler-backed live diagnostics (`lumen check`, 0 false positives) + unused local hints.
+  - Type-aware member completion (structs, enums, lists, strings, maps, and modules) + project-wide auto-import completions.
+  - Hover with function/struct/const/field signatures, `#` doc comments, and compiler-inferred numeric types (`: i64`, `: f64`, `: [i64]`, `: [f64]`).
+  - Inlay type hints and call-site parameter-name hints.
+  - Cross-file go-to-definition, find references, rename, workspace symbols, clickable import document links, and reference-count code lenses.
+- **Commands & Build Tasks**:
+  - `Lumen: Run File` (`Ctrl+Shift+R`)
+  - `Lumen: Build & Run Native Executable` (`Ctrl+Shift+B`)
+  - `Lumen: Build Windows Kernel Driver (.sys)`
+  - `Lumen: Check File`
+  - `Lumen: Emit Assembly` / `Lumen: Emit LLVM IR`
+  - `Lumen: Start REPL`, `Lumen: New Project`, `Lumen: Toolchain Doctor`, `Lumen: Select Compiler`, `Lumen: Restart Language Server`
+- **Code Snippets**:
+  - `fn`, `main`, `if`, `elif`, `else`, `for`, `while`, `struct`, `enum`, `impl`, `match`, `try`, `import`, `from`, `const`, `unsafe`, `reprc`, `reprpacked`, `externc`, `driverentry`.
 
-## Language Server
-
-Code intelligence is provided by **Lumenlance**, a Rust LSP built on the Lumen compiler and bundled with the extension.
-
-Because it shares the compiler's parser and declaration data, navigation, completions, and diagnostics closely match compiler behavior. If the server is unavailable or disabled, the extension falls back to built-in providers while retaining compiler-backed diagnostics.
-
-## Settings
-
-| Setting | Description |
-|----------|-------------|
-| `lumen.path` | Path to the `lumen` executable |
-| `lumen.diagnostics` | Enable live compiler diagnostics |
-| `lumen.smartDedent` | Enable smart dedent |
-| `lumen.lsp.enabled` | Enable the Lumenlance server |
-| `lumen.lsp.serverPath` | Override bundled server path |
-
-## Build
+## Install
 
 ```sh
-npm install
-npm run package
+code --install-extension lumen-lang-0.19.0.vsix --force
 ```
 
-To package with the bundled server:
+## Development & Testing
 
 ```sh
-(cd ../Lumenlance/server && cargo build --release)
+npm run build-server            # copies ../Lumenlance/server/target/release/lumenlance.exe
+npm test                        # runs all 7 grammar, language, symbol, diagnostic, and compiler suites
+python scripts/package-vsix.py  # packages lumen-lang-0.19.0.vsix
 ```
-
-## Install & Development
-
-- Install VSIX: `code --install-extension lumen-lang-<version>.vsix`
-- Launch extension host: `F5`
-- Run tests: `npm test`
-
-If `lumen` is not on your PATH, set `lumen.path`.
-
-## Notes
-
-The Build command compiles and then runs the produced executable, automatically using the correct command sequencing for cmd, PowerShell, and Unix shells.
-
-## Status
-
-Lumenlance now provides type-aware member resolution (completion, hover,
-go-to-definition, references, and rename bind to the right struct when the
-receiver's type is provable), scope-sound cross-file rename/references,
-signature help, document highlight, and folding - on top of compiler-verbatim
-diagnostics. Member resolution falls back to name-based behavior when a
-receiver's type isn't statically provable (untyped param, value from a fn
-return); a full flow-sensitive type system would close that last gap.
