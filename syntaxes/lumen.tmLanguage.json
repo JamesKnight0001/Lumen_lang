@@ -44,9 +44,33 @@
       "patterns": [
         { "include": "#fstring-double" },
         { "include": "#fstring-single" },
+        { "include": "#bytestr-double" },
+        { "include": "#utf16str-double" },
         { "include": "#string-double" },
         { "include": "#string-single" }
       ]
+    },
+    "bytestr-double": {
+      "name": "string.quoted.double.byte.lumen",
+      "begin": "\\b(b)(\")",
+      "end": "\"",
+      "beginCaptures": {
+        "1": { "name": "storage.type.string.lumen" },
+        "2": { "name": "punctuation.definition.string.begin.lumen" }
+      },
+      "endCaptures": { "0": { "name": "punctuation.definition.string.end.lumen" } },
+      "patterns": [ { "include": "#string-escape" } ]
+    },
+    "utf16str-double": {
+      "name": "string.quoted.double.utf16.lumen",
+      "begin": "\\b(u)(\")",
+      "end": "\"",
+      "beginCaptures": {
+        "1": { "name": "storage.type.string.lumen" },
+        "2": { "name": "punctuation.definition.string.begin.lumen" }
+      },
+      "endCaptures": { "0": { "name": "punctuation.definition.string.end.lumen" } },
+      "patterns": [ { "include": "#string-escape" } ]
     },
     "string-double": {
       "name": "string.quoted.double.lumen",
@@ -116,23 +140,37 @@
     "definitions": {
       "patterns": [
         {
-          "comment": "repr(C) and repr(C, packed) layout attribute",
-          "match": "\\b(repr)\\s*(\\()\\s*(C)(?:\\s*(,)\\s*(packed))?\\s*(\\))",
+          "comment": "@attribute decorators (@nogc, @gpu, @fastmath, @naked, @interrupt, @inline, @section(...))",
+          "match": "(@)(nogc|gpu|fastmath|naked|interrupt|inline|section)(?:\\(([^)]*)\\))?",
+          "captures": {
+            "1": { "name": "punctuation.definition.attribute.lumen" },
+            "2": { "name": "entity.other.attribute-name.lumen" },
+            "3": { "name": "string.quoted.attribute.arg.lumen" }
+          }
+        },
+        {
+          "comment": "repr(C), repr(C, packed), and repr(C, align(N)) layout attributes",
+          "match": "\\b(repr)\\s*(\\()\\s*(C)(?:\\s*(,)\\s*(?:(packed)|(align)\\s*(\\()\\s*([0-9]+)\\s*(\\))))?\\s*(\\))",
           "captures": {
             "1": { "name": "storage.modifier.repr.lumen" },
             "2": { "name": "meta.brace.round.lumen" },
             "3": { "name": "constant.language.repr.lumen" },
             "4": { "name": "punctuation.separator.lumen" },
             "5": { "name": "storage.modifier.packed.lumen" },
-            "6": { "name": "meta.brace.round.lumen" }
+            "6": { "name": "storage.modifier.align.lumen" },
+            "7": { "name": "meta.brace.round.lumen" },
+            "8": { "name": "constant.numeric.integer.lumen" },
+            "9": { "name": "meta.brace.round.lumen" },
+            "10": { "name": "meta.brace.round.lumen" }
           }
         },
         {
-          "comment": "const NAME [: Type] = value",
-          "match": "\\b(const)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "comment": "const / static [mut] NAME [: Type] = value",
+          "match": "\\b(const|static)(?:\\s+(mut))?\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": { "name": "storage.modifier.const.lumen" },
-            "2": { "name": "variable.other.constant.lumen" }
+            "2": { "name": "storage.modifier.mut.lumen" },
+            "3": { "name": "variable.other.constant.lumen" }
           }
         },
         {
@@ -144,8 +182,8 @@
           }
         },
         {
-          "comment": "struct / enum / trait declaration",
-          "match": "\\b(struct|enum|trait)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "comment": "struct / union / enum / trait declaration",
+          "match": "\\b(struct|union|enum|trait)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": { "name": "storage.type.lumen" },
             "2": { "name": "entity.name.type.lumen" }
@@ -193,7 +231,7 @@
         },
         {
           "name": "storage.type.lumen",
-          "match": "\\b(fn|let|mut|const|struct|enum|trait|impl|extern|repr|unsafe|volatile|dynamic|weak)\\b"
+          "match": "\\b(fn|let|mut|const|static|struct|union|enum|trait|impl|extern|repr|unsafe|volatile|restrict|dynamic|weak)\\b"
         },
         {
           "name": "keyword.operator.logical.lumen",
@@ -240,7 +278,7 @@
 
     "types": {
       "name": "support.type.lumen",
-      "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|int|float|bool|str|list|map|ptr|struct|nil|fn)\\b(?=\\s*[,);\\]:=\\n]|\\s*$)"
+      "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|int|float|bool|str|list|map|ptr|void|struct|union|nil|fn)\\b(?=\\s*[,);\\]:=\\n]|\\s*$)"
     },
 
     "builtins": {
@@ -248,7 +286,7 @@
         {
           "comment": "global builtin functions and compile-time layout intrinsics, only when called",
           "name": "support.function.builtin.lumen",
-          "match": "\\b(print|len|str|int|float|type|input|range|sum|min|max|abs|round|ord|chr|is_digit|is_alpha|is_space|assert|drop|sizeof|alignof|offsetof)\\b(?=\\s*\\()"
+          "match": "\\b(print|len|str|int|float|type|input|range|sum|min|max|abs|round|ord|chr|is_digit|is_alpha|is_space|assert|drop|sizeof|alignof|offsetof|zeroed|asm)\\b(?=\\s*\\()"
         }
       ]
     },
@@ -305,7 +343,7 @@
           }
         },
         {
-          "match": "\\b(cffi)\\b(\\.)(cbuf|len|addr|set_i8|set_i16|set_i32|set_i64|set_ptr|set_f32|set_f64|get_i8|get_i16|get_i32|get_i64|get_ptr|get_f32|get_f64|peek_i64|peek_i32|poke_i64|poke_i32|str_ptr|guid|vcall|callback)\\b",
+          "match": "\\b(cffi)\\b(\\.)(cbuf|len|addr|set_i8|set_i16|set_i32|set_i64|set_ptr|set_f32|set_f64|get_i8|get_i16|get_i32|get_i64|get_ptr|get_f32|get_f64|peek_i64|peek_i32|poke_i64|poke_i32|str_ptr|guid|vcall|callback|callback_free)\\b",
           "captures": {
             "1": { "name": "support.class.module.lumen" },
             "2": { "name": "punctuation.accessor.lumen" },
@@ -313,7 +351,63 @@
           }
         },
         {
-          "match": "\\b(mem)\\b(\\.)(alloc|realloc|free|copy|set|cmp|null|fence|read_i8|read_u8|read_i16|read_u16|read_i32|read_u32|read_i64|read_u64|read_f32|read_f64|read_ptr|write_i8|write_u8|write_i16|write_u16|write_i32|write_u32|write_i64|write_u64|write_f32|write_f64|write_ptr|vread_u8|vread_u16|vread_u32|vread_u64|vread_i32|vread_i64|vwrite_u8|vwrite_u16|vwrite_u32|vwrite_u64|vwrite_i32|vwrite_i64)\\b",
+          "match": "\\b(mem)\\b(\\.)(alloc|realloc|free|copy|set|cmp|null|fence|read_i8|read_u8|read_i16|read_u16|read_i32|read_u32|read_i64|read_u64|read_f32|read_f64|read_ptr|write_i8|write_u8|write_i16|write_u16|write_i32|write_u32|write_i64|write_u64|write_f32|write_f64|write_ptr|vread_u8|vread_u16|vread_u32|vread_u64|vread_i32|vread_i64|vwrite_u8|vwrite_u16|vwrite_u32|vwrite_u64|vwrite_i32|vwrite_i64|alloc_aligned|free_aligned|virtual_alloc|virtual_free|protect|zero|ptr_add|ptr_sub)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(gc)\\b(\\.)(pause|resume|collect|live)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(atomic)\\b(\\.)(fence|fence_seq_cst|fence_acquire|fence_release|load_u32|store_u32|add_u32|fetch_add_u32|sub_u32|fetch_sub_u32|xchg_u32|cas_u32|load_u64|store_u64|add_u64|fetch_add_u64|sub_u64|fetch_sub_u64|xchg_u64|cas_u64|load_i64|store_i64|fetch_add_i64|fetch_sub_i64|cas_i64)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(thread)\\b(\\.)(spawn|join|cpu_count|current_id|yield|sleep_ms)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(parallel)\\b(\\.)(num_threads|set_threads|for_range)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(sync)\\b(\\.)(mutex_new|mutex_lock|mutex_unlock|mutex_free|spinlock_new|spinlock_lock|spinlock_unlock|spinlock_free|barrier_new|barrier_wait|barrier_free|channel_new|channel_send|channel_recv|channel_try_recv|channel_close|channel_free)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(simd)\\b(\\.)(dot_f32|dot_f64|sum_f32|axpy_f32|add_f32|mul_f32|relu_f32|gemm_f32)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(gpu)\\b(\\.)(available|device_count|device_name|init|alloc|free|copy_h2d|copy_d2h|memset|arg_clear|arg_buf|arg_i32|arg_i64|arg_f32|arg_f64|launch|sync|thread_x|thread_y|thread_z|block_x|block_y|block_z|block_dim_x|block_dim_y|block_dim_z|grid_dim_x|grid_dim_y|grid_dim_z|barrier)\\b",
           "captures": {
             "1": { "name": "support.class.module.lumen" },
             "2": { "name": "punctuation.accessor.lumen" },
@@ -329,7 +423,7 @@
           }
         },
         {
-          "match": "\\b(cpu)\\b(\\.)(hlt|cli|sti|pause)\\b",
+          "match": "\\b(cpu)\\b(\\.)(hlt|cli|sti|pause|rdtsc|rdmsr|wrmsr|read_cr0|read_cr2|read_cr3|read_cr4|write_cr0|write_cr3|write_cr4|invlpg|lgdt|lidt|cpuid)\\b",
           "captures": {
             "1": { "name": "support.class.module.lumen" },
             "2": { "name": "punctuation.accessor.lumen" },
@@ -342,7 +436,7 @@
     "modules": {
       "comment": "built-in module namespaces, when used as a bare qualifier",
       "name": "support.class.module.lumen",
-      "match": "\\b(math|os|rand|json|time|net|cffi|mem|io|cpu)\\b(?=\\s*\\.)"
+      "match": "\\b(math|os|rand|json|time|net|cffi|mem|gc|atomic|thread|parallel|sync|simd|gpu|io|cpu)\\b(?=\\s*\\.)"
     },
 
     "enum-access": {

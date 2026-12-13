@@ -1,14 +1,14 @@
-# Lumen for VS Code (`v0.19.0`)
+# Lumen for VS Code (`v0.20.0`)
 
-Official Visual Studio Code extension for the [**Lumen**](https://github.com/JamesKnight0001/Lumen) programming language (`v0.79.0`), bundling the [**Lumenlance v1.6.0**](https://github.com/JamesKnight0001/Lumenlance) Rust language server.
+Official Visual Studio Code extension for the [**Lumen**](https://github.com/JamesKnight0001/Lumen) programming language (`v0.80.0`), bundling the [**Lumenlance v1.7.0**](https://github.com/JamesKnight0001/Lumenlance) Rust language server.
 
 ## Features
 
 - **Full Syntax Highlighting (`syntaxes/lumen.tmLanguage.json`)**:
   - Core syntax: functions, closures, structs, `impl` methods, `enum` variants (`Color.Red`), `match`/`case`, `try`/`catch`/`raise`, f-strings (`f"..."`), and block comments (`#[ ... ]#`).
-  - Systems & low-level syntax: `const` declarations, hex (`0xDEAD_BEEF`), binary (`0b1010_0101`), and octal (`0o755`) numbers with `_`, bitwise and shift operators (`&`, `|`, `^`, `~`, `<<`, `>>`, `&=`, `|=`, `^=`, `<<=`, `>>=`), `repr(C)` and `repr(C, packed)` attributes, `unsafe:` blocks, `volatile` MMIO fields, pointer types (`*T`, `**T`), fixed-size arrays (`[T; N]`), and layout intrinsics (`sizeof`, `alignof`, `offsetof`).
-  - All 10 built-in modules and 167 module functions (`math`, `os`, `rand`, `time`, `json`, `net`, `cffi`, `mem`, `io`, `cpu`).
-- **Lumenlance v1.6.0 Language Intelligence**:
+  - Systems & low-level syntax: `const`/`static [mut]` declarations, hex (`0xDEAD_BEEF`), binary (`0b1010_0101`), and octal (`0o755`) numbers with `_`, `b"..."`/`u"..."` byte and UTF-16 strings, `@nogc`/`@gpu`/`@fastmath`/`@naked`/`@interrupt`/`@inline`/`@section` decorators, `union`, `restrict`, `void`, bitwise/shift operators, `repr(C)` / `repr(C, packed)` / `repr(C, align(N))` attributes, `unsafe:` blocks, `volatile` MMIO fields, pointer types (`*T`, `**T`), fixed-size arrays (`[T; N]`), and `sizeof`/`alignof`/`offsetof`/`zeroed`/`asm`.
+  - All 17 built-in modules and 270 module functions (`math`, `os`, `rand`, `time`, `json`, `net`, `cffi`, `mem`, `gc`, `atomic`, `thread`, `parallel`, `sync`, `simd`, `gpu`, `io`, `cpu`).
+- **Lumenlance v1.7.0 Language Intelligence**:
   - Compiler-backed live diagnostics (`lumen check`, 0 false positives) + unused local hints.
   - Type-aware member completion (structs, enums, lists, strings, maps, and modules) + project-wide auto-import completions.
   - Hover with function/struct/const/field signatures, `#` doc comments, and compiler-inferred numeric types (`: i64`, `: f64`, `: [i64]`, `: [f64]`).
@@ -27,7 +27,7 @@ Official Visual Studio Code extension for the [**Lumen**](https://github.com/Jam
 ## Install
 
 ```sh
-code --install-extension lumen-lang-0.19.0.vsix --force
+code --install-extension lumen-lang-0.20.0.vsix --force
 ```
 
 ## Development & Testing
@@ -35,5 +35,5 @@ code --install-extension lumen-lang-0.19.0.vsix --force
 ```sh
 npm run build-server            # copies ../Lumenlance/server/target/release/lumenlance.exe
 npm test                        # runs all 7 grammar, language, symbol, diagnostic, and compiler suites
-python scripts/package-vsix.py  # packages lumen-lang-0.19.0.vsix
+python scripts/package-vsix.py  # packages lumen-lang-0.20.0.vsix
 ```

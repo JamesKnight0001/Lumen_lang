@@ -33,13 +33,13 @@ Module._load = (req, parent, main) => (req === "vscode" ? stub : load.call(Modul
 const lang = require(path.join(ROOT, "src/lang.js"));
 Module._load = load;
 
-ok(lang.KW.length === 42, `42 keywords (got ${lang.KW.length})`);
-ok(Object.keys(lang.BUILTINS).length === 23, `23 builtins (got ${Object.keys(lang.BUILTINS).length})`);
+ok(lang.KW.length === 45, `45 keywords (got ${lang.KW.length})`);
+ok(Object.keys(lang.BUILTINS).length === 25, `25 builtins (got ${Object.keys(lang.BUILTINS).length})`);
 ok(!("sorted" in lang.BUILTINS), "no 'sorted' builtin");
 ok(Object.keys(lang.METHODS).length === 37, `37 methods (got ${Object.keys(lang.METHODS).length})`);
 const mods = Object.values(lang.MODULES).reduce((a, m) => a + Object.keys(m).length, 0);
-ok(mods === 167, `167 module funcs (got ${mods})`);
-ok(Object.keys(lang.MODULES).join(",") === "math,os,rand,time,json,net,cffi,mem,io,cpu", "modules ok");
+ok(mods === 270, `270 module funcs (got ${mods})`);
+ok(Object.keys(lang.MODULES).join(",") === "math,os,rand,time,json,net,cffi,mem,gc,atomic,thread,parallel,sync,simd,gpu,io,cpu", "modules ok");
 
 const gram = fs.readFileSync(path.join(ROOT, "syntaxes/lumen.tmLanguage.json"), "utf8");
 const has = (w) => new RegExp("[(|]" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[|)]").test(gram);
@@ -48,7 +48,7 @@ for (const m of Object.keys(lang.METHODS)) ok(has(m), `grammar has method '${m}'
 
 try {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  ok(pkg.version === "0.19.0", `package version 0.19.0 (got ${pkg.version})`);
+  ok(pkg.version === "0.20.0", `package version 0.20.0 (got ${pkg.version})`);
   ok(pkg.engines.vscode === "^1.82.0", "VS Code engine matches language client");
   ok(Array.isArray(pkg.contributes.snippets) && pkg.contributes.snippets.length === 1,
     "snippet contribution present");

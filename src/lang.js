@@ -4,14 +4,15 @@ const syms = require("./symbols");
 const KW = [
   "let", "mut", "const", "fn", "if", "elif", "else", "for", "in", "while", "return",
   "match", "case", "struct", "enum", "trait", "impl", "import", "from", "as",
-  "export", "extern", "repr", "unsafe", "volatile", "dynamic", "weak", "and", "or",
+  "export", "extern", "repr", "unsafe", "volatile", "union", "static", "restrict",
+  "dynamic", "weak", "and", "or",
   "not", "true", "false", "nil", "break", "continue", "try", "catch", "raise",
   "do", "end", "self", "with",
 ];
 
 const TYPES = [
   "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64",
-  "int", "float", "bool", "str", "list", "map", "ptr",
+  "int", "float", "bool", "str", "list", "map", "ptr", "void",
 ];
 
 const BUILTINS = {
@@ -38,6 +39,8 @@ const BUILTINS = {
   sizeof:   { sig: "sizeof(T) -> int",    doc: "Compile-time byte size of a scalar, pointer, fixed array, or repr(C) struct." },
   alignof:  { sig: "alignof(T) -> int",   doc: "Compile-time byte alignment of a scalar, pointer, fixed array, or repr(C) struct." },
   offsetof: { sig: "offsetof(Struct, field) -> int", doc: "Compile-time byte offset of a field inside a repr(C) struct." },
+  zeroed:   { sig: "zeroed() -> T",              doc: "Zero-initialize a repr(C) struct, union, or fixed array." },
+  asm:      { sig: "asm(template, ...)",         doc: "Emit inline assembly inside @nogc or freestanding functions." },
 };
 
 const METHODS = {
@@ -108,6 +111,7 @@ const MODULES = {
     set_ptr: 3, set_f32: 3, set_f64: 3, get_i8: 2, get_i16: 2, get_i32: 2,
     get_i64: 2, get_ptr: 2, get_f32: 2, get_f64: 2, vcall: 4, peek_i64: 1,
     poke_i64: 2, peek_i32: 1, poke_i32: 2, str_ptr: 1, guid: 1, callback: 1,
+    callback_free: 1,
   },
   mem: {
     alloc: 1, realloc: 2, free: 1, copy: 3, set: 3, cmp: 3, null: 0, fence: 0,
@@ -117,12 +121,45 @@ const MODULES = {
     write_i64: 2, write_u64: 2, write_f32: 2, write_f64: 2, write_ptr: 2,
     vread_u8: 1, vread_u16: 1, vread_u32: 1, vread_u64: 1, vread_i32: 1, vread_i64: 1,
     vwrite_u8: 2, vwrite_u16: 2, vwrite_u32: 2, vwrite_u64: 2, vwrite_i32: 2, vwrite_i64: 2,
+    alloc_aligned: 2, free_aligned: 1, virtual_alloc: 2, virtual_free: 2, protect: 3,
+    zero: 2, ptr_add: 2, ptr_sub: 2,
+  },
+  gc: {
+    pause: 0, resume: 0, collect: 0, live: 0,
+  },
+  atomic: {
+    fence: 0, fence_seq_cst: 0, fence_acquire: 0, fence_release: 0,
+    load_u32: 1, store_u32: 2, add_u32: 2, fetch_add_u32: 2, sub_u32: 2, fetch_sub_u32: 2, xchg_u32: 2, cas_u32: 3,
+    load_u64: 1, store_u64: 2, add_u64: 2, fetch_add_u64: 2, sub_u64: 2, fetch_sub_u64: 2, xchg_u64: 2, cas_u64: 3,
+    load_i64: 1, store_i64: 2, fetch_add_i64: 2, fetch_sub_i64: 2, cas_i64: 3,
+  },
+  thread: {
+    spawn: 2, join: 1, cpu_count: 0, current_id: 0, yield: 0, sleep_ms: 1,
+  },
+  parallel: {
+    num_threads: 0, set_threads: 1, for_range: 4,
+  },
+  sync: {
+    mutex_new: 0, mutex_lock: 1, mutex_unlock: 1, mutex_free: 1,
+    spinlock_new: 0, spinlock_lock: 1, spinlock_unlock: 1, spinlock_free: 1,
+    barrier_new: 1, barrier_wait: 1, barrier_free: 1,
+    channel_new: 1, channel_send: 2, channel_recv: 1, channel_try_recv: 1, channel_close: 1, channel_free: 1,
+  },
+  simd: {
+    dot_f32: 3, dot_f64: 3, sum_f32: 2, axpy_f32: 4, add_f32: 4, mul_f32: 4, relu_f32: 3, gemm_f32: 6,
+  },
+  gpu: {
+    available: 0, device_count: 0, device_name: 1, init: 1, alloc: 1, free: 1,
+    copy_h2d: 3, copy_d2h: 3, memset: 3, arg_clear: 0, arg_buf: 1,
+    arg_i32: 1, arg_i64: 1, arg_f32: 1, arg_f64: 1, launch: 7, sync: 0,
   },
   io: {
     in8: 1, in16: 1, in32: 1, out8: 2, out16: 2, out32: 2,
   },
   cpu: {
-    hlt: 0, cli: 0, sti: 0, pause: 0,
+    hlt: 0, cli: 0, sti: 0, pause: 0, rdtsc: 0, rdmsr: 1, wrmsr: 2,
+    read_cr0: 0, read_cr2: 0, read_cr3: 0, read_cr4: 0,
+    write_cr0: 1, write_cr3: 1, write_cr4: 1, invlpg: 1, lgdt: 1, lidt: 1, cpuid: 3,
   },
 };
 const MODS = Object.keys(MODULES);

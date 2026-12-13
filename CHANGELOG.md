@@ -2,6 +2,13 @@
 
 All notable changes to the Lumen VS Code extension.
 
+## [0.20.0] - @nogc, concurrency, SIMD, GPU compute, and systems v2 support
+
+- Bundles **Lumenlance v1.7.0**, verified against Lumen compiler **v0.80.0**.
+- **TextMate grammar & language-data parity (`syntaxes/lumen.tmLanguage.json`, `src/lang.js`, `src/symbols.js`)**:
+  - Highlights `@nogc`, `@gpu`, `@fastmath`, `@naked`, `@interrupt`, `@inline`, `@section(...)` decorators, `repr(C, align(N))`, `union`, `static [mut]`, `restrict`, `void`, `b"..."`/`u"..."` literals, and `zeroed()`/`asm()`.
+  - Adds completion and highlighting for `gc`, `atomic`, `thread`, `parallel`, `sync`, `simd`, `gpu`, `cffi.callback_free`, extended `mem.*` aligned/virtual/ptr helpers, and expanded `cpu.*` intrinsics (17 modules, 270 module functions).
+
 ## [0.19.0] - systems, memory, bitwise, and driver language support
 
 - Bundles **Lumenlance v1.6.0**, verified against Lumen compiler **v0.79.0**.
