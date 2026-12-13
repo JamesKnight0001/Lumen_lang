@@ -2,6 +2,15 @@
 
 All notable changes to the Lumen VS Code extension.
 
+## [0.21.0] - faster syntaxer, @attr/typed docs, 0-false-positive diagnostics
+
+- Bundles **Lumenlance v1.8.0** (with cached per-version `Doc::index`, 150ms debounced diagnostics, `@` attribute completion/hover, and named-parameter signature help for `mem`, `gc`, `atomic`, `thread`, `parallel`, `sync`, `simd`, `gpu`, `cffi`, `io`, `cpu`).
+- **Diagnostics & Performance (`src/diagnostics.js`, `src/symbols.js`, `src/compiler.js`)**:
+  - Fixed relative import resolution (`import .sim`, `from .mod import ...`), `b"..."`/`u"..."` prefixes, `@attr` decorator masking, and `cbuf` field type handling (all 61 examples pass with 0 false positives).
+  - Memoized `symbols.scan(doc)` per document version and cancelled stale `lumen check` child processes on rapid edits.
+- **In-process intelligence, commands & snippets (`src/lang.js`, `src/extension.js`, `snippets/lumen.json`)**:
+  - Added `@` trigger completion + hover, rich `MEMBER_DOCS` hover & typed signature help, status bar LSP badge (`· LSP`), auto-restart on compiler switch, build commands (`Build Native AVX2+FMA`, `Build @gpu CUDA`, `Build 64-bit Bare-Metal Kernel`), and 8 systems/compute snippets (`nogc`, `gpu`, `repralign`, `union`, `staticmut`, `parfor`, `kmain`, `efimain`).
+
 ## [0.20.0] - @nogc, concurrency, SIMD, GPU compute, and systems v2 support
 
 - Bundles **Lumenlance v1.7.0**, verified against Lumen compiler **v0.80.0**.

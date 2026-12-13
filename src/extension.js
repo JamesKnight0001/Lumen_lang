@@ -196,6 +196,48 @@ async function buildDriverFile() {
   );
 }
 
+async function buildNativeFast() {
+  const file = await activeFile();
+  if (!file) return;
+  const exe = process.platform === "win32" ? file.replace(/\.lm$/i, ".exe") : file.replace(/\.lm$/i, "");
+  runCaptured(
+    ["build", file, "--backend", "llvm", "--native", "--fast-math", "-o", exe],
+    "build native AVX2",
+    ({ err }) => {
+      if (err) vscode.window.showErrorMessage("Lumen: native AVX2/fast-math build failed. See the Lumen output.");
+      else vscode.window.showInformationMessage(`Lumen: built native AVX2 binary ${exe}`);
+    }
+  );
+}
+
+async function buildGpuFile() {
+  const file = await activeFile();
+  if (!file) return;
+  const exe = process.platform === "win32" ? file.replace(/\.lm$/i, ".exe") : file.replace(/\.lm$/i, "");
+  runCaptured(
+    ["build", file, "--backend", "llvm", "--gpu-arch", "sm_75", "-o", exe],
+    "build @gpu CUDA",
+    ({ err }) => {
+      if (err) vscode.window.showErrorMessage("Lumen: @gpu CUDA build failed. See the Lumen output.");
+      else vscode.window.showInformationMessage(`Lumen: built @gpu executable ${exe}`);
+    }
+  );
+}
+
+async function buildKernel64File() {
+  const file = await activeFile();
+  if (!file) return;
+  const elf = file.replace(/\.lm$/i, ".elf");
+  runCaptured(
+    ["build", file, "--kind", "freestanding", "--target", "x86_64-unknown-none", "-o", elf],
+    "build x86_64 kernel",
+    ({ err }) => {
+      if (err) vscode.window.showErrorMessage("Lumen: 64-bit ELF kernel build failed. See the Lumen output.");
+      else vscode.window.showInformationMessage(`Lumen: built 64-bit ELF kernel ${elf}`);
+    }
+  );
+}
+
 async function scaffoldProject(kind) {
   let name = null;
   if (kind === "new") {
@@ -260,6 +302,8 @@ async function selectCompiler() {
     ? vscode.ConfigurationTarget.Workspace
     : vscode.ConfigurationTarget.Global;
   await getConfig().update("path", choice.candidate.path, target);
+  compilerVersion = null;
+  if (lspActive) await restartClient(contextRef, getConfig());
   refreshStatus();
   vscode.window.showInformationMessage(`Lumen: compiler set to ${choice.candidate.path}`);
 }
@@ -339,6 +383,7 @@ async function showReferences(arg) {
 
 let compilerVersion = null;
 let versionPending = false;
+let lspActive = false;
 
 async function refreshStatus() {
   if (!statusItem) return;
@@ -350,11 +395,13 @@ async function refreshStatus() {
   }
   statusItem.show();
   const bin = compiler.resolveCompiler(getPathConfig);
-  statusItem.text = compilerVersion ? `$(flame) Lumen ${compilerVersion}` : "$(flame) Lumen";
+  const badge = lspActive ? " · LSP" : "";
+  statusItem.text = compilerVersion ? `$(flame) Lumen ${compilerVersion}${badge}` : `$(flame) Lumen${badge}`;
   statusItem.tooltip = [
     compilerVersion ? `Lumen ${compilerVersion}` : "Lumen compiler",
     bin.path,
     `source: ${bin.source}`,
+    `language server: ${lspActive ? "Lumenlance active" : "in-process fallback"}`,
     "Click for compiler and language-server info",
   ].join("\n");
 
@@ -382,6 +429,9 @@ function registerCommands(context) {
   reg("lumen.emit", emitFile);
   reg("lumen.emitLlvm", emitLlvmFile);
   reg("lumen.buildDriver", buildDriverFile);
+  reg("lumen.buildNative", buildNativeFast);
+  reg("lumen.buildGpu", buildGpuFile);
+  reg("lumen.buildKernel64", buildKernel64File);
   reg("lumen.repl", startRepl);
   reg("lumen.newProject", () => scaffoldProject("new"));
   reg("lumen.initProject", () => scaffoldProject("init"));
@@ -473,7 +523,9 @@ function activate(context) {
       lspStarted = false;
     }
   }
-  context.subscriptions.push({ dispose: () => stopClient() });
+  lspActive = lspStarted;
+  refreshStatus();
+  context.subscriptions.push({ dispose: () => { lspActive = false; return stopClient(); } });
 
   if (lspStarted) {
     require("./indent").register(context);

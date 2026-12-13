@@ -105,5 +105,51 @@
       "\treturn STATUS_SUCCESS"
     ],
     "description": "Windows kernel driver entry point (--kind freestanding --target x86_64-pc-windows-msvc)"
+  },
+  "@nogc function": {
+    "prefix": "nogc",
+    "body": ["@nogc", "fn ${1:kernel}(${2:p: *f32, n: i64}) -> ${3:void}:", "\t$0"],
+    "description": "Allocation-free unboxed LLVM native function"
+  },
+  "@gpu CUDA kernel": {
+    "prefix": "gpu",
+    "body": [
+      "@gpu",
+      "fn ${1:kernel}(${2:a: restrict *f32, b: restrict *f32, out: restrict *f32, n: i32}):",
+      "\tlet idx: i32 = gpu.block_x() * gpu.block_dim_x() + gpu.thread_x()",
+      "\tif idx < n:",
+      "\t\t$0"
+    ],
+    "description": "NVIDIA NVPTX64 @gpu compute kernel"
+  },
+  "Repr(C, align(N)) struct": {
+    "prefix": "repralign",
+    "body": ["repr(C, align(${1:64}))", "struct ${2:Name}:", "\t${3:field}: ${4:f32}", "\t$0"],
+    "description": "SIMD/cacheline-aligned C-layout struct"
+  },
+  "Repr(C) union": {
+    "prefix": "union",
+    "body": ["repr(C)", "union ${1:Reg}:", "\t${2:raw}: ${3:u32}", "\t${4:bytes}: [${5:u8}; ${6:4}]"],
+    "description": "C-ABI untagged union"
+  },
+  "Static mut global": {
+    "prefix": "staticmut",
+    "body": ["static mut ${1:NAME}: ${2:u64} = ${0:0u64}"],
+    "description": "Module mutable static global variable"
+  },
+  "Parallel range loop": {
+    "prefix": "parfor",
+    "body": ["parallel.for_range(${1:0}, ${2:n}, &${3:worker}, ${4:&ctx})"],
+    "description": "Fork-join range over persistent host worker pool"
+  },
+  "64-bit Kernel entry": {
+    "prefix": "kmain",
+    "body": ["export fn kmain() -> i64:", "\tunsafe:", "\t\t$0", "\treturn 0"],
+    "description": "64-bit freestanding OS kernel entry (--target x86_64-unknown-none)"
+  },
+  "UEFI entry": {
+    "prefix": "efimain",
+    "body": ["export fn efi_main(image_handle: ptr, system_table: ptr) -> i64:", "\t$0", "\treturn 0"],
+    "description": "UEFI application entry (--target x86_64-unknown-uefi)"
   }
 }

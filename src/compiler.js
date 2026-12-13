@@ -145,9 +145,11 @@ function parseErrors(text) {
   return out;
 }
 
+const activeChecks = new Map();
+
 function check(file, getConfig, cb) {
   const bin = lumenBin(getConfig);
-  cp.execFile(bin, ["check", file], { timeout: 10000 }, (err, stdout, stderr) => {
+  return cp.execFile(bin, ["check", file], { timeout: 10000 }, (err, stdout, stderr) => {
     if (err && err.code === "ENOENT") return cb({ unavailable: true });
     const text = (stderr || "") + (stdout || "");
     const errors = parseErrors(text);
@@ -156,6 +158,14 @@ function check(file, getConfig, cb) {
 }
 
 function checkSource(content, realPath, getConfig, cb) {
+  const key = realPath || "__untitled__";
+  const prev = activeChecks.get(key);
+  if (prev) {
+    activeChecks.delete(key);
+    try { prev.proc.kill(); } catch (_) {}
+    try { fs.unlinkSync(prev.tmp); } catch (_) {}
+  }
+
   let tmp;
   try {
     const dir = realPath ? path.dirname(realPath) : os.tmpdir();
@@ -164,10 +174,16 @@ function checkSource(content, realPath, getConfig, cb) {
   } catch (e) {
     return cb({ unavailable: true });
   }
-  check(tmp, getConfig, (res) => {
+  let settled = false;
+  const proc = check(tmp, getConfig, (res) => {
+    if (settled) return;
+    settled = true;
+    const cur = activeChecks.get(key);
+    if (cur && cur.tmp === tmp) activeChecks.delete(key);
     try { fs.unlinkSync(tmp); } catch (_) {}
     cb(res);
   });
+  activeChecks.set(key, { proc, tmp });
 }
 
 module.exports = {

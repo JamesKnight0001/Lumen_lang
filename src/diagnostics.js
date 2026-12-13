@@ -9,13 +9,22 @@ function baseNames(lang) {
   for (const t of lang.TYPES) s.add(t);
   for (const b of Object.keys(lang.BUILTINS)) s.add(b);
   for (const m of Object.keys(lang.MODULES)) s.add(m);
-  for (const x of ["self", "true", "false", "nil", "_"]) s.add(x);
+  for (const x of ["self", "true", "false", "nil", "_", "cbuf"]) s.add(x);
   return s;
 }
 
 function resolveModule(dir, mod) {
-  const rel = mod.split(".").join(path.sep) + ".lm";
-  const cands = [path.join(dir, rel), path.join(dir, mod.split(".").pop() + ".lm")];
+  let base = dir;
+  let rest = mod;
+  if (rest.startsWith(".")) {
+    let dots = 0;
+    while (dots < rest.length && rest[dots] === ".") dots++;
+    for (let i = 1; i < dots; i++) base = path.dirname(base);
+    rest = rest.slice(dots);
+  }
+  if (!rest) return null;
+  const rel = rest.split(".").join(path.sep) + ".lm";
+  const cands = [path.join(base, rel), path.join(base, rest.split(".").pop() + ".lm")];
   for (const c of cands) { try { if (fs.statSync(c).isFile()) return c; } catch (_) {} }
   return null;
 }
@@ -28,8 +37,8 @@ function importedNames(doc, seen) {
 
   const text = doc.getText();
   for (const line of text.split(/\r?\n/)) {
-    const im = line.match(/^\s*import\s+([A-Za-z_][\w.]*)/);
-    const fm = line.match(/^\s*from\s+([A-Za-z_][\w.]*)\s+import\b/);
+    const im = line.match(/^\s*import\s+(\.*[A-Za-z_][\w.]*)/);
+    const fm = line.match(/^\s*from\s+(\.*[A-Za-z_][\w.]*)\s+import\b/);
     const mod = (im && im[1]) || (fm && fm[1]);
     if (!mod) continue;
     const file = resolveModule(dir, mod);
@@ -60,10 +69,10 @@ function strip(line) {
       continue;
     }
 
-    if ((c === "f") && (line[i + 1] === '"' || line[i + 1] === "'")) { out += " "; i++; continue; }
+    if ((c === "f" || c === "b" || c === "u") && (line[i + 1] === '"' || line[i + 1] === "'")) { out += " "; i++; continue; }
     out += c; i++;
   }
-  return out;
+  return out.replace(/@[A-Za-z_][A-Za-z0-9_]*(?:\([^)]*\))?/g, (m) => " ".repeat(m.length));
 }
 
 const WORD = /[A-Za-z_][A-Za-z0-9_]*/g;

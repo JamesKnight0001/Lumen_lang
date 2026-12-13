@@ -2,7 +2,7 @@
   "name": "lumen-lang",
   "displayName": "Lumen",
   "description": "Modern VS Code support for Lumen: compiler-backed diagnostics, Lumenlance intelligence (completion, hover, references, rename, inlay hints, code lenses, auto-imports), snippets, tasks, and Run/Build/REPL commands.",
-  "version": "0.20.0",
+  "version": "0.21.0",
   "publisher": "JamesKnight0001",
   "license": "MIT",
   "engines": {
@@ -46,6 +46,9 @@
     "onCommand:lumen.emit",
     "onCommand:lumen.emitLlvm",
     "onCommand:lumen.buildDriver",
+    "onCommand:lumen.buildNative",
+    "onCommand:lumen.buildGpu",
+    "onCommand:lumen.buildKernel64",
     "onCommand:lumen.repl",
     "onCommand:lumen.newProject",
     "onCommand:lumen.initProject",
@@ -123,6 +126,24 @@
         "title": "Lumen: Build Windows Kernel Driver (.sys)",
         "category": "Lumen",
         "icon": "$(circuit-board)"
+      },
+      {
+        "command": "lumen.buildNative",
+        "title": "Lumen: Build Native AVX2+FMA Executable",
+        "category": "Lumen",
+        "icon": "$(zap)"
+      },
+      {
+        "command": "lumen.buildGpu",
+        "title": "Lumen: Build @gpu CUDA Executable (sm_75)",
+        "category": "Lumen",
+        "icon": "$(flame)"
+      },
+      {
+        "command": "lumen.buildKernel64",
+        "title": "Lumen: Build 64-bit Bare-Metal Kernel (.elf)",
+        "category": "Lumen",
+        "icon": "$(server-environment)"
       },
       {
         "command": "lumen.repl",

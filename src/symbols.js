@@ -37,7 +37,13 @@ function docAbove(lines, line) {
   return out.join(" ").trim();
 }
 
+const scanCache = new Map();
+
 function scan(doc) {
+  const ver = doc.version;
+  const key = ver != null && doc.uri ? `${doc.uri.toString()}@${ver}` : null;
+  if (key && scanCache.has(key)) return scanCache.get(key);
+
   const text = doc.getText();
   const lines = text.split(/\r?\n/);
   const symbols = [];
@@ -120,6 +126,10 @@ function scan(doc) {
     while ((g = FORALL.lambda.exec(line))) {
       for (const p of params(g[1])) push(p, K.Variable, `lambda param ${p}`, i, g.index, parent, true);
     }
+  }
+  if (key) {
+    if (scanCache.size >= 32) scanCache.delete(scanCache.keys().next().value);
+    scanCache.set(key, symbols);
   }
   return symbols;
 }

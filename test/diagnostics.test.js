@@ -78,6 +78,11 @@ const ds4 = diag.check(fakeDoc(en), lang);
 ok(ds4.length === 1 && /reallyUndefined/.test(ds4[0].message),
    `enum variants clean, real unknown flagged (got ${ds4.length}: ${ds4.map(d=>d.message).join("; ")})`);
 
+const sysv2 = `@nogc\n@fastmath\nfn saxpy(a: f32, x: restrict *f32, y: restrict *f32, n: i64):\n    let s = b"abc"\n    let w = u"xyz"\n    for i in 0..n:\n        y[i] = math.fma(a, x[i], y[i])\n`;
+const ds5 = diag.check(fakeDoc(sysv2), lang);
+ok(ds5.length === 0, `@nogc/@fastmath/b""/u""/restrict clean (got ${ds5.length}: ${ds5.map(d=>d.message).join("; ")})`);
+if (fails) process.exit(1);
+
 if (fails) { console.error(`\n${fails} FAILED`); process.exit(1); }
 console.log("\ndiagnostics.js: all checks passed.");
 

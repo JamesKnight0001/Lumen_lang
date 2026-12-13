@@ -162,6 +162,54 @@ const MODULES = {
     write_cr0: 1, write_cr3: 1, write_cr4: 1, invlpg: 1, lgdt: 1, lidt: 1, cpuid: 3,
   },
 };
+const ATTRS = {
+  nogc:      { snip: "nogc",               doc: "Verify zero GC allocations / exceptions and compile unboxed 64-bit LLVM IR." },
+  gpu:       { snip: "gpu",                doc: "Compile function to embedded NVIDIA NVPTX64 PTX kernel runnable via `gpu.*`." },
+  fastmath:  { snip: "fastmath",           doc: "Enable LLVM fast-math FP contraction/reassociation & AVX2/FMA vectorization." },
+  naked:     { snip: "naked",              doc: "Emit function without prologue/epilogue stack frame setup." },
+  interrupt: { snip: "interrupt",          doc: "Use bare-metal interrupt handler calling convention in freestanding builds." },
+  inline:    { snip: "inline",             doc: "Hint `alwaysinline` for hot `@nogc` or freestanding helpers." },
+  section:   { snip: 'section("${1:.text}")', doc: 'Place symbol in custom ELF/PE linker section (e.g. `@section(".init")`).' },
+};
+
+const MEMBER_DOCS = {
+  "mem.alloc":          { sig: "size: i64 -> ptr",                            doc: "Allocate uninitialized bytes from the C heap." },
+  "mem.free":           { sig: "p: ptr",                                      doc: "Free a `mem.alloc` pointer (`0` is a safe no-op)." },
+  "mem.alloc_aligned":  { sig: "size: i64, align: i64 -> ptr",                doc: "Allocate power-of-two aligned memory (`_aligned_malloc` / `aligned_alloc`)." },
+  "mem.free_aligned":   { sig: "p: ptr",                                      doc: "Free a pointer allocated with `mem.alloc_aligned`." },
+  "mem.virtual_alloc":  { sig: "size: i64, prot: i64 -> ptr",                 doc: "Allocate virtual OS pages (`RW=1`, `RX=2`, `RWX=3`, `RO=4`)." },
+  "mem.virtual_free":   { sig: "p: ptr, size: i64 -> bool",                   doc: "Release virtual OS pages allocated by `mem.virtual_alloc`." },
+  "mem.protect":        { sig: "p: ptr, size: i64, prot: i64 -> bool",        doc: "Change OS memory protection on `[p, p + size)`." },
+  "mem.zero":           { sig: "dst: ptr, n: i64",                            doc: "Zero `n` bytes starting at `dst`." },
+  "mem.ptr_add":        { sig: "p: ptr, offset: i64 -> ptr",                  doc: "Advance raw pointer `p` by `offset` bytes." },
+  "mem.ptr_sub":        { sig: "a: ptr, b: ptr -> i64",                       doc: "Signed byte distance `a - b`." },
+  "gc.pause":           { sig: "->",                                          doc: "Suppress automatic GC collections during real-time frames." },
+  "gc.resume":          { sig: "->",                                          doc: "Resume automatic GC collections." },
+  "gc.collect":         { sig: "->",                                          doc: "Trigger an immediate stop-the-world major GC." },
+  "gc.live":            { sig: "-> i64",                                      doc: "Return live GC object count." },
+  "atomic.add_u64":     { sig: "p: ptr, delta: u64 -> u64",                   doc: "Atomic fetch-add returning previous `u64` value." },
+  "atomic.cas_u64":     { sig: "p: ptr, expected: u64, desired: u64 -> bool", doc: "Atomic compare-and-swap on 64-bit word." },
+  "thread.spawn":       { sig: "entry: fn | ptr, arg: Any -> i64",            doc: "Spawn OS thread (with TLS GC state) running `entry(arg)`." },
+  "thread.join":        { sig: "handle: i64 -> Any",                          doc: "Join thread `handle` and return its result." },
+  "parallel.for_range": { sig: "lo: i64, hi: i64, worker: ptr, ctx: ptr",     doc: "Fork-join `[lo, hi)` across the persistent worker pool." },
+  "sync.channel_new":   { sig: "capacity: i64 -> i64",                        doc: "Create bounded blocking MPMC channel." },
+  "sync.channel_send":  { sig: "ch: i64, value: Any -> bool",                 doc: "Send value into bounded channel." },
+  "sync.channel_recv":  { sig: "ch: i64 -> Any",                              doc: "Receive value (`nil` when closed & drained)." },
+  "simd.dot_f32":       { sig: "a: *f32, b: *f32, n: i64 -> f64",             doc: "AVX2+FMA `f32` dot product." },
+  "simd.gemm_f32":      { sig: "m: i64, n: i64, k: i64, a: *f32, b: *f32, c: *f32", doc: "Multi-core cache-blocked AVX2+FMA SGEMM `C = A * B`." },
+  "gpu.init":           { sig: "ordinal: i64 -> bool",                        doc: "Initialize CUDA context and load embedded `@gpu` PTX module." },
+  "gpu.alloc":          { sig: "bytes: i64 -> i64",                           doc: "Allocate GPU VRAM buffer handle." },
+  "gpu.copy_h2d":       { sig: "dst_handle: i64, src_ptr: ptr, bytes: i64 -> bool", doc: "Copy bytes from host pointer to GPU buffer." },
+  "gpu.copy_d2h":       { sig: "dst_ptr: ptr, src_handle: i64, bytes: i64 -> bool", doc: "Copy bytes from GPU buffer to host pointer." },
+  "gpu.launch":         { sig: "kernel: str, gx: i64, gy: i64, gz: i64, bx: i64, by: i64, bz: i64 -> bool", doc: "Launch `@gpu` PTX kernel on CUDA device." },
+  "gpu.sync":           { sig: "-> bool",                                     doc: "Synchronize CUDA context until kernels finish." },
+  "cffi.callback_free": { sig: "cb_ptr: ptr -> bool",                         doc: "Free a CFFI callback trampoline slot back to the 256-slot pool." },
+  "cpu.rdtsc":          { sig: "-> u64",                                      doc: "Read x86 64-bit timestamp counter (`RDTSC`)." },
+  "cpu.rdmsr":          { sig: "msr: u32 -> u64",                             doc: "Read 64-bit x86 MSR (`RDMSR`)." },
+  "cpu.wrmsr":          { sig: "msr: u32, val: u64",                          doc: "Write 64-bit x86 MSR (`WRMSR`)." },
+  "cpu.cpuid":          { sig: "leaf: u32, subleaf: u32, out_i32_4: ptr",     doc: "Execute `CPUID` and write `[eax, ebx, ecx, edx]`." },
+};
+
 const MODS = Object.keys(MODULES);
 
 const SNIPS = [
@@ -220,9 +268,24 @@ function modItem(name) {
 }
 function memItem(mod, name) {
   const ar = MODULES[mod][name];
+  const md = MEMBER_DOCS[`${mod}.${name}`];
   const it = new vscode.CompletionItem(name, ar === 0 ? C.Constant : C.Function);
-  it.detail = ar === 0 ? `${mod}.${name}` : `${mod}.${name}(${"_, ".repeat(ar).replace(/, $/, "")})`;
+  if (md) {
+    it.detail = ar === 0 ? `${mod}.${name} ${md.sig}` : `${mod}.${name}(${md.sig})`;
+    it.documentation = new vscode.MarkdownString(md.doc);
+  } else {
+    it.detail = ar === 0 ? `${mod}.${name}` : `${mod}.${name}(${"_, ".repeat(ar).replace(/, $/, "")})`;
+  }
   if (ar > 0) it.insertText = new vscode.SnippetString(`${name}($0)`);
+  return it;
+}
+function attrItem(name) {
+  const a = ATTRS[name];
+  const it = new vscode.CompletionItem(`@${name}`, C.Keyword);
+  it.filterText = name;
+  it.detail = "@attribute";
+  it.documentation = new vscode.MarkdownString(a.doc);
+  it.insertText = new vscode.SnippetString(a.snip);
   return it;
 }
 function methItem(name) {
@@ -234,6 +297,7 @@ function methItem(name) {
 
 function ctxAt(doc, pos) {
   const line = doc.lineAt(pos.line).text.slice(0, pos.character);
+  if (/@[A-Za-z_]*$/.test(line)) return { kind: "attr" };
   const m = line.match(/\b([a-z]+)\.([A-Za-z_][A-Za-z0-9_]*)?$/);
   if (m && MODS.includes(m[1])) return { kind: "member", mod: m[1] };
   if (/\.[A-Za-z_]*$/.test(line)) return { kind: "method" };
@@ -243,6 +307,7 @@ function ctxAt(doc, pos) {
 const completion = {
   provideCompletionItems(doc, pos) {
     const c = ctxAt(doc, pos);
+    if (c.kind === "attr") return Object.keys(ATTRS).map(attrItem);
     if (c.kind === "member") return Object.keys(MODULES[c.mod]).map((n) => memItem(c.mod, n));
     if (c.kind === "method") return Object.keys(METHODS).map(methItem);
 
@@ -263,11 +328,24 @@ const hover = {
     const word = doc.getText(range);
     const before = doc.lineAt(pos.line).text.slice(0, range.start.character);
 
+    if (/@$/.test(before) && ATTRS[word]) {
+      const md = new vscode.MarkdownString();
+      md.appendCodeblock(`@${word}`, "lumen");
+      md.appendMarkdown("\n\n" + ATTRS[word].doc);
+      return new vscode.Hover(md, range);
+    }
+
     const mm = before.match(/\b([a-z]+)\.$/);
     if (mm && MODULES[mm[1]] && MODULES[mm[1]][word] !== undefined) {
       const ar = MODULES[mm[1]][word];
+      const info = MEMBER_DOCS[`${mm[1]}.${word}`];
       const md = new vscode.MarkdownString();
-      md.appendCodeblock(ar === 0 ? `${mm[1]}.${word}` : `${mm[1]}.${word}(...)  // arity ${ar}`, "lumen");
+      if (info) {
+        md.appendCodeblock(ar === 0 ? `${mm[1]}.${word} ${info.sig}` : `${mm[1]}.${word}(${info.sig})`, "lumen");
+        md.appendMarkdown("\n\n" + info.doc);
+      } else {
+        md.appendCodeblock(ar === 0 ? `${mm[1]}.${word}` : `${mm[1]}.${word}(...)  // arity ${ar}`, "lumen");
+      }
       return new vscode.Hover(md, range);
     }
     if (/\.$/.test(before) && METHODS[word]) {
@@ -311,8 +389,15 @@ const sigHelp = {
     let label, doc2;
     if (mm && MODULES[mm[1]] && MODULES[mm[1]][mm[2]] !== undefined) {
       const ar = MODULES[mm[1]][mm[2]];
-      const ps = Array.from({ length: ar }, (_, i) => `arg${i + 1}`);
-      label = `${mm[1]}.${mm[2]}(${ps.join(", ")})`;
+      const info = MEMBER_DOCS[`${mm[1]}.${mm[2]}`];
+      if (info) {
+        const [pPart, rPart] = info.sig.split("->").map((s) => s.trim());
+        label = rPart ? `${mm[1]}.${mm[2]}(${pPart}) -> ${rPart}` : `${mm[1]}.${mm[2]}(${pPart})`;
+        doc2 = info.doc;
+      } else {
+        const ps = Array.from({ length: ar }, (_, i) => `arg${i + 1}`);
+        label = `${mm[1]}.${mm[2]}(${ps.join(", ")})`;
+      }
     } else if (BUILTINS[name]) {
       label = BUILTINS[name].sig;
       doc2 = BUILTINS[name].doc;
@@ -335,7 +420,7 @@ const sigHelp = {
 function register(context) {
   const sel = { language: "lumen" };
   context.subscriptions.push(
-    vscode.languages.registerCompletionItemProvider(sel, completion, ".", "("),
+    vscode.languages.registerCompletionItemProvider(sel, completion, ".", "@", "("),
     vscode.languages.registerHoverProvider(sel, hover),
     vscode.languages.registerSignatureHelpProvider(sel, sigHelp, "(", ",")
   );

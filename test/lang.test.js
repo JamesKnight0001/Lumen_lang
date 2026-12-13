@@ -48,7 +48,7 @@ for (const m of Object.keys(lang.METHODS)) ok(has(m), `grammar has method '${m}'
 
 try {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  ok(pkg.version === "0.20.0", `package version 0.20.0 (got ${pkg.version})`);
+  ok(pkg.version === "0.21.0", `package version 0.21.0 (got ${pkg.version})`);
   ok(pkg.engines.vscode === "^1.82.0", "VS Code engine matches language client");
   ok(Array.isArray(pkg.contributes.snippets) && pkg.contributes.snippets.length === 1,
     "snippet contribution present");
