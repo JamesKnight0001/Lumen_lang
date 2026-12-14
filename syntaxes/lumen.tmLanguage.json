@@ -46,9 +46,20 @@
         { "include": "#fstring-single" },
         { "include": "#bytestr-double" },
         { "include": "#utf16str-double" },
+        { "include": "#rawstr-double" },
         { "include": "#string-double" },
         { "include": "#string-single" }
       ]
+    },
+    "rawstr-double": {
+      "name": "string.quoted.double.raw.lumen",
+      "begin": "\\b([rR])(\")",
+      "end": "\"",
+      "beginCaptures": {
+        "1": { "name": "storage.type.string.lumen" },
+        "2": { "name": "punctuation.definition.string.begin.lumen" }
+      },
+      "endCaptures": { "0": { "name": "punctuation.definition.string.end.lumen" } }
     },
     "bytestr-double": {
       "name": "string.quoted.double.byte.lumen",
@@ -223,7 +234,7 @@
       "patterns": [
         {
           "name": "keyword.control.lumen",
-          "match": "\\b(if|elif|else|for|while|in|return|break|continue|match|case|try|catch|raise|with|do|end|unsafe)\\b"
+          "match": "\\b(if|elif|else|for|while|in|return|break|continue|match|case|try|catch|raise|defer|errdefer|parallel|with|do|end|unsafe)\\b"
         },
         {
           "name": "keyword.control.import.lumen",
@@ -231,7 +242,7 @@
         },
         {
           "name": "storage.type.lumen",
-          "match": "\\b(fn|let|mut|const|static|struct|union|enum|trait|impl|extern|repr|unsafe|volatile|restrict|dynamic|weak)\\b"
+          "match": "\\b(pub|fn|let|mut|const|static|struct|union|enum|trait|impl|extern|repr|unsafe|volatile|restrict|dynamic|weak)\\b"
         },
         {
           "name": "keyword.operator.logical.lumen",
@@ -436,7 +447,7 @@
     "modules": {
       "comment": "built-in module namespaces, when used as a bare qualifier",
       "name": "support.class.module.lumen",
-      "match": "\\b(math|os|rand|json|time|net|cffi|mem|gc|atomic|thread|parallel|sync|simd|gpu|io|cpu)\\b(?=\\s*\\.)"
+      "match": "\\b(math|os|rand|json|time|net|cffi|mem|gc|atomic|thread|parallel|sync|simd|gpu|tensor|path|fs|bits|bytes|crypto|regex|proc|http|io|cpu)\\b(?=\\s*\\.)"
     },
 
     "enum-access": {
@@ -473,6 +484,7 @@
     "operators": {
       "patterns": [
         { "name": "keyword.operator.arrow.lumen", "match": "->" },
+        { "name": "keyword.operator.pipeline.lumen", "match": "(\\|>|\\?\\?)" },
         { "name": "keyword.operator.assignment.compound.lumen", "match": "(<<=|>>=|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=)" },
         { "name": "keyword.operator.comparison.lumen", "match": "(==|!=|<=|>=)" },
         { "name": "keyword.operator.bitwise.lumen", "match": "(<<|>>|&|\\||\\^|~)" },

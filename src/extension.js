@@ -381,6 +381,24 @@ async function showReferences(arg) {
   await vscode.commands.executeCommand("editor.action.showReferences", uri, position, locations);
 }
 
+async function runTestCommand(uriStr, testName) {
+  let file = null;
+  if (typeof uriStr === "string" && uriStr) {
+    try {
+      file = vscode.Uri.parse(uriStr).fsPath;
+    } catch (_) {
+      file = null;
+    }
+  }
+  if (!file) file = await activeFile();
+  if (!file) return;
+  const label = testName ? `test ${testName}` : "test";
+  runCaptured(["test", file], label, ({ err }) => {
+    if (err) vscode.window.showErrorMessage(`Lumen: ${label} failed. See the Lumen output.`);
+    else vscode.window.showInformationMessage(`Lumen: ${label} passed.`);
+  });
+}
+
 let compilerVersion = null;
 let versionPending = false;
 let lspActive = false;
@@ -442,6 +460,7 @@ function registerCommands(context) {
   reg("lumen.restartServer", restartLanguageServer);
   reg("lumen.showOutput", () => showServerOutput(output()));
   reg("lumen.showReferences", showReferences);
+  reg("lumen.runTest", runTestCommand);
 }
 
 function lumenTasks() {
