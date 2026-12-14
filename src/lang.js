@@ -11,7 +11,7 @@ const KW = [
 ];
 
 const TYPES = [
-  "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64",
+  "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f16", "bf16", "f32", "f64",
   "int", "float", "bool", "str", "list", "map", "ptr", "void",
 ];
 
@@ -41,6 +41,8 @@ const BUILTINS = {
   offsetof: { sig: "offsetof(Struct, field) -> int", doc: "Compile-time byte offset of a field inside a repr(C) struct." },
   zeroed:   { sig: "zeroed() -> T",              doc: "Zero-initialize a repr(C) struct, union, or fixed array." },
   asm:      { sig: "asm(template, ...)",         doc: "Emit inline assembly inside @nogc or freestanding functions." },
+  likely:   { sig: "likely(cond: bool) -> bool", doc: "Branch-prediction hint that `cond` is usually true." },
+  unlikely: { sig: "unlikely(cond: bool) -> bool", doc: "Branch-prediction hint that `cond` is usually false." },
 };
 
 const METHODS = {
@@ -111,7 +113,8 @@ const MODULES = {
     set_ptr: 3, set_f32: 3, set_f64: 3, get_i8: 2, get_i16: 2, get_i32: 2,
     get_i64: 2, get_ptr: 2, get_f32: 2, get_f64: 2, vcall: 4, peek_i64: 1,
     poke_i64: 2, peek_i32: 1, poke_i32: 2, str_ptr: 1, guid: 1, callback: 1,
-    callback_free: 1,
+    callback_free: 1, dlopen: 1, dlsym: 2, dlclose: 1, dlerror: 0,
+    cstr_read: 1, bytes_read: 2, call_raw: 4,
   },
   mem: {
     alloc: 1, realloc: 2, free: 1, copy: 3, set: 3, cmp: 3, null: 0, fence: 0,
@@ -122,7 +125,16 @@ const MODULES = {
     vread_u8: 1, vread_u16: 1, vread_u32: 1, vread_u64: 1, vread_i32: 1, vread_i64: 1,
     vwrite_u8: 2, vwrite_u16: 2, vwrite_u32: 2, vwrite_u64: 2, vwrite_i32: 2, vwrite_i64: 2,
     alloc_aligned: 2, free_aligned: 1, virtual_alloc: 2, virtual_free: 2, protect: 3,
-    zero: 2, ptr_add: 2, ptr_sub: 2,
+    zero: 2, ptr_add: 2, ptr_sub: 2, mmap_ro: 1, mmap_rw: 2, mmap_size: 1, munmap: 1,
+  },
+  arena: {
+    new: 1, alloc: 2, reset: 1, used: 1, free: 1,
+  },
+  bits: {
+    popcount: 1, clz32: 1, ctz32: 1, rotl32: 2, rotr32: 2, bswap32: 1,
+    bit_len: 1, get: 2, set: 2, clear: 2, toggle: 2,
+    f64_to_u64: 1, u64_to_f64: 1, f64_hi32: 1, f64_lo32: 1, f64_from_parts: 2,
+    f32_to_u32: 1, u32_to_f32: 1, f32_to_f16: 1, f16_to_f32: 1, f32_to_bf16: 1, bf16_to_f32: 1,
   },
   gc: {
     pause: 0, resume: 0, collect: 0, live: 0,
@@ -152,6 +164,9 @@ const MODULES = {
     available: 0, device_count: 0, device_name: 1, init: 1, alloc: 1, free: 1,
     copy_h2d: 3, copy_d2h: 3, memset: 3, arg_clear: 0, arg_buf: 1,
     arg_i32: 1, arg_i64: 1, arg_f32: 1, arg_f64: 1, launch: 7, sync: 0,
+    stream_create: 0, stream_destroy: 1, stream_sync: 1, set_stream: 1,
+    set_shared_mem: 1, load_ptx: 1, unload_module: 1, set_module: 1,
+    alloc_pinned: 1, free_pinned: 1, copy_h2d_async: 3, copy_d2h_async: 3,
   },
   io: {
     in8: 1, in16: 1, in32: 1, out8: 2, out16: 2, out32: 2,

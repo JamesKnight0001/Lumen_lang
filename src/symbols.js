@@ -2,9 +2,9 @@ const vscode = require("vscode");
 
 const ID = "[A-Za-z_][A-Za-z0-9_]*";
 const RE = {
-  fn:     new RegExp(`^(\\s*)(?:(?:export|unsafe|fallible)\\s+)*fn\\s+(${ID})\\s*\\(([^)]*)\\)`),
-  typ:    new RegExp(`^(\\s*)(?:repr\\s*\\([^)]*\\)\\s+)?(struct|union|enum|trait)\\s+(${ID})`),
-  impl:   new RegExp(`^(\\s*)impl\\s+(${ID})`),
+  fn:     new RegExp(`^(\\s*)(?:(?:export|unsafe|fallible)\\s+)*fn\\s+(${ID})(?:\\s*\\[([^\\]]*)\\])?\\s*\\(([^)]*)\\)`),
+  typ:    new RegExp(`^(\\s*)(?:repr\\s*\\([^)]*\\)\\s+)?(struct|union|enum|trait)\\s+(${ID})(?:\\s*\\[([^\\]]*)\\])?`),
+  impl:   new RegExp(`^(\\s*)impl(?:\\s*\\[([^\\]]*)\\])?\\s+(?:${ID}\\s+for\\s+)?(${ID})`),
   const:  new RegExp(`^(\\s*)(?:const|static(?:\\s+mut)?)\\s+(${ID})(?:\\s*:[^=]+)?\\s*=`),
   let:    new RegExp(`^(\\s*)(let\\s+mut|let|mut)\\s+(${ID})(?:\\s*:[^=]+)?\\s*=`),
   letDes: new RegExp(`^(\\s*)(let\\s+mut|let|mut)\\s+(${ID}(?:\\s*,\\s*${ID})+)\\s*=`),
@@ -68,16 +68,25 @@ function scan(doc) {
       const name = m[3];
       const kind = m[2] === "trait" ? K.Interface : m[2] === "enum" ? K.Enum : K.Struct;
       push(name, kind, m[2], i, m[1].length, parent);
+      if (m[4]) {
+        for (const tp of params(m[4])) push(tp, K.TypeParameter || K.Variable, `type param ${tp}`, i, m[1].length, name, true);
+      }
       stack.push({ name, indent: ind, isEnum: m[2] === "enum" });
     } else if ((m = RE.impl.exec(line))) {
-
-      stack.push({ name: m[2], indent: ind });
+      if (m[2]) {
+        for (const tp of params(m[2])) push(tp, K.TypeParameter || K.Variable, `type param ${tp}`, i, m[1].length, m[3], true);
+      }
+      stack.push({ name: m[3], indent: ind });
     } else if ((m = RE.fn.exec(line))) {
       const name = m[2];
-      const detail = `fn ${name}(${m[3].trim()})`;
+      const tparamStr = m[3] || "";
+      const pstr = m[4] || "";
+      const detail = `fn ${name}(${pstr.trim()})`;
       push(name, parent ? K.Method : K.Function, detail, i, m[1].length, parent);
-
-      for (const p of params(m[3])) {
+      if (tparamStr) {
+        for (const tp of params(tparamStr)) push(tp, K.TypeParameter || K.Variable, `type param ${tp}`, i, m[1].length, name, true);
+      }
+      for (const p of params(pstr)) {
         const col = line.indexOf(p, line.indexOf("("));
         push(p, K.Variable, `param of ${name}`, i, col < 0 ? m[1].length : col, name, true);
       }

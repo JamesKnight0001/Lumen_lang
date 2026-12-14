@@ -289,7 +289,7 @@
 
     "types": {
       "name": "support.type.lumen",
-      "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|f32|f64|int|float|bool|str|list|map|ptr|void|struct|union|nil|fn)\\b(?=\\s*[,);\\]:=\\n]|\\s*$)"
+      "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|f16|bf16|f32|f64|int|float|bool|str|list|map|ptr|void|struct|union|nil|fn)\\b(?=\\s*[,);\\]:\\]=\\n]|\\s*$)"
     },
 
     "builtins": {
@@ -297,7 +297,7 @@
         {
           "comment": "global builtin functions and compile-time layout intrinsics, only when called",
           "name": "support.function.builtin.lumen",
-          "match": "\\b(print|len|str|int|float|type|input|range|sum|min|max|abs|round|ord|chr|is_digit|is_alpha|is_space|assert|drop|sizeof|alignof|offsetof|zeroed|asm)\\b(?=\\s*\\()"
+          "match": "\\b(print|len|str|int|float|type|input|range|sum|min|max|abs|round|ord|chr|is_digit|is_alpha|is_space|assert|drop|sizeof|alignof|offsetof|zeroed|asm|likely|unlikely)\\b(?=\\s*\\()"
         }
       ]
     },
@@ -354,7 +354,7 @@
           }
         },
         {
-          "match": "\\b(cffi)\\b(\\.)(cbuf|len|addr|set_i8|set_i16|set_i32|set_i64|set_ptr|set_f32|set_f64|get_i8|get_i16|get_i32|get_i64|get_ptr|get_f32|get_f64|peek_i64|peek_i32|poke_i64|poke_i32|str_ptr|guid|vcall|callback|callback_free)\\b",
+          "match": "\\b(cffi)\\b(\\.)(cbuf|len|addr|set_i8|set_i16|set_i32|set_i64|set_ptr|set_f32|set_f64|get_i8|get_i16|get_i32|get_i64|get_ptr|get_f32|get_f64|peek_i64|peek_i32|poke_i64|poke_i32|str_ptr|guid|vcall|callback|callback_free|dlopen|dlsym|dlclose|dlerror|cstr_read|bytes_read|call_raw)\\b",
           "captures": {
             "1": { "name": "support.class.module.lumen" },
             "2": { "name": "punctuation.accessor.lumen" },
@@ -362,7 +362,23 @@
           }
         },
         {
-          "match": "\\b(mem)\\b(\\.)(alloc|realloc|free|copy|set|cmp|null|fence|read_i8|read_u8|read_i16|read_u16|read_i32|read_u32|read_i64|read_u64|read_f32|read_f64|read_ptr|write_i8|write_u8|write_i16|write_u16|write_i32|write_u32|write_i64|write_u64|write_f32|write_f64|write_ptr|vread_u8|vread_u16|vread_u32|vread_u64|vread_i32|vread_i64|vwrite_u8|vwrite_u16|vwrite_u32|vwrite_u64|vwrite_i32|vwrite_i64|alloc_aligned|free_aligned|virtual_alloc|virtual_free|protect|zero|ptr_add|ptr_sub)\\b",
+          "match": "\\b(mem)\\b(\\.)(alloc|realloc|free|copy|set|cmp|null|fence|read_i8|read_u8|read_i16|read_u16|read_i32|read_u32|read_i64|read_u64|read_f32|read_f64|read_ptr|write_i8|write_u8|write_i16|write_u16|write_i32|write_u32|write_i64|write_u64|write_f32|write_f64|write_ptr|vread_u8|vread_u16|vread_u32|vread_u64|vread_i32|vread_i64|vwrite_u8|vwrite_u16|vwrite_u32|vwrite_u64|vwrite_i32|vwrite_i64|alloc_aligned|free_aligned|virtual_alloc|virtual_free|protect|zero|ptr_add|ptr_sub|mmap_ro|mmap_rw|mmap_size|munmap)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(arena)\\b(\\.)(new|alloc|reset|used|free)\\b",
+          "captures": {
+            "1": { "name": "support.class.module.lumen" },
+            "2": { "name": "punctuation.accessor.lumen" },
+            "3": { "name": "support.function.builtin.lumen" }
+          }
+        },
+        {
+          "match": "\\b(bits)\\b(\\.)(popcount|clz32|ctz32|rotl32|rotr32|bswap32|bit_len|get|set|clear|toggle|f64_to_u64|u64_to_f64|f64_hi32|f64_lo32|f64_from_parts|f32_to_u32|u32_to_f32|f32_to_f16|f16_to_f32|f32_to_bf16|bf16_to_f32)\\b",
           "captures": {
             "1": { "name": "support.class.module.lumen" },
             "2": { "name": "punctuation.accessor.lumen" },
@@ -418,7 +434,7 @@
           }
         },
         {
-          "match": "\\b(gpu)\\b(\\.)(available|device_count|device_name|init|alloc|free|copy_h2d|copy_d2h|memset|arg_clear|arg_buf|arg_i32|arg_i64|arg_f32|arg_f64|launch|sync|thread_x|thread_y|thread_z|block_x|block_y|block_z|block_dim_x|block_dim_y|block_dim_z|grid_dim_x|grid_dim_y|grid_dim_z|barrier)\\b",
+          "match": "\\b(gpu)\\b(\\.)(available|device_count|device_name|init|alloc|free|copy_h2d|copy_d2h|memset|arg_clear|arg_buf|arg_i32|arg_i64|arg_f32|arg_f64|launch|sync|stream_create|stream_destroy|stream_sync|set_stream|set_shared_mem|load_ptx|unload_module|set_module|alloc_pinned|free_pinned|copy_h2d_async|copy_d2h_async|shared_f32|shared_i32|shared_f16|shared_bf16|dynamic_shared_f32|dynamic_shared_i32|dynamic_shared_f64|dynamic_shared_f16|dynamic_shared_bf16|dynamic_shared_u8|thread_x|thread_y|thread_z|block_x|block_y|block_z|block_dim_x|block_dim_y|block_dim_z|grid_dim_x|grid_dim_y|grid_dim_z|barrier|sync_threads|sync_warp|lane_id|warp_size|shfl_down_f32|shfl_down_i32|shfl_xor_f32|shfl_xor_i32|atomic_add_f32|atomic_add_i32)\\b",
           "captures": {
             "1": { "name": "support.class.module.lumen" },
             "2": { "name": "punctuation.accessor.lumen" },
@@ -447,7 +463,7 @@
     "modules": {
       "comment": "built-in module namespaces, when used as a bare qualifier",
       "name": "support.class.module.lumen",
-      "match": "\\b(math|os|rand|json|time|net|cffi|mem|gc|atomic|thread|parallel|sync|simd|gpu|tensor|path|fs|bits|bytes|crypto|regex|proc|http|io|cpu)\\b(?=\\s*\\.)"
+      "match": "\\b(math|os|rand|json|time|net|cffi|mem|gc|atomic|thread|parallel|sync|simd|gpu|tensor|path|fs|bits|bytes|crypto|regex|proc|http|arena|io|cpu)\\b(?=\\s*\\.)"
     },
 
     "enum-access": {
@@ -490,7 +506,7 @@
         { "name": "keyword.operator.bitwise.lumen", "match": "(<<|>>|&|\\||\\^|~)" },
         { "name": "keyword.operator.comparison.lumen", "match": "(<|>)" },
         { "name": "keyword.operator.range.lumen", "match": "\\.\\." },
-        { "name": "keyword.operator.arithmetic.lumen", "match": "(\\*\\*|\\+|-|\\*|/|%)" },
+        { "name": "keyword.operator.arithmetic.lumen", "match": "(\\*\\*|\\+|-|\\*|/|%|@)" },
         { "name": "keyword.operator.assignment.lumen", "match": "=" }
       ]
     },
