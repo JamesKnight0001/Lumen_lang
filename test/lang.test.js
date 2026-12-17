@@ -33,18 +33,19 @@ Module._load = (req, parent, main) => (req === "vscode" ? stub : load.call(Modul
 const lang = require(path.join(ROOT, "src/lang.js"));
 Module._load = load;
 
-ok(lang.KW.length === 45, `45 keywords (got ${lang.KW.length})`);
-ok(Object.keys(lang.BUILTINS).length === 27, `27 builtins (got ${Object.keys(lang.BUILTINS).length})`);
+ok(lang.KW.length === 47, `47 keywords (got ${lang.KW.length})`);
+ok(Object.keys(lang.BUILTINS).length === 29, `29 builtins (got ${Object.keys(lang.BUILTINS).length})`);
 ok(!("sorted" in lang.BUILTINS), "no 'sorted' builtin");
-ok(Object.keys(lang.METHODS).length === 37, `37 methods (got ${Object.keys(lang.METHODS).length})`);
+ok(Object.keys(lang.METHODS).length === 46, `46 methods (got ${Object.keys(lang.METHODS).length})`);
 const mods = Object.values(lang.MODULES).reduce((a, m) => a + Object.keys(m).length, 0);
-ok(mods === 320, `320 module funcs (got ${mods})`);
-ok(Object.keys(lang.MODULES).join(",") === "math,os,rand,time,json,net,cffi,mem,arena,bits,gc,atomic,thread,parallel,sync,simd,gpu,io,cpu", "modules ok");
+ok(mods === 659, `659 module funcs (got ${mods})`);
+ok(Object.keys(lang.MODULES).length === 41 && Object.keys(lang.MODULES).includes("tensor") && Object.keys(lang.MODULES).includes("sqlite") && Object.keys(lang.MODULES).includes("compress"), "41 modules ok");
 
 const gram = fs.readFileSync(path.join(ROOT, "syntaxes/lumen.tmLanguage.json"), "utf8");
 const has = (w) => new RegExp("[(|]" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[|)]").test(gram);
 for (const b of Object.keys(lang.BUILTINS)) ok(has(b), `grammar has builtin '${b}'`);
 for (const m of Object.keys(lang.METHODS)) ok(has(m), `grammar has method '${m}'`);
+for (const mod of Object.keys(lang.MODULES)) ok(has(mod), `grammar has module '${mod}'`);
 
 try {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));

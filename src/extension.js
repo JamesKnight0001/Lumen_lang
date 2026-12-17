@@ -392,11 +392,179 @@ async function runTestCommand(uriStr, testName) {
   }
   if (!file) file = await activeFile();
   if (!file) return;
+  const args = testName ? ["test", file, "--filter", String(testName)] : ["test", file];
   const label = testName ? `test ${testName}` : "test";
-  runCaptured(["test", file], label, ({ err }) => {
+  runCaptured(args, label, ({ err }) => {
     if (err) vscode.window.showErrorMessage(`Lumen: ${label} failed. See the Lumen output.`);
     else vscode.window.showInformationMessage(`Lumen: ${label} passed.`);
   });
+}
+
+function discoverTestsInText(text) {
+  const lines = text.split(/\r?\n/);
+  const found = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].trim() !== "@test") continue;
+    for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
+      const m = lines[j].trim().match(/^fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/);
+      if (m) {
+        found.push({ name: m[1], line: j });
+        break;
+      }
+      if (!lines[j].trim().startsWith("@") && lines[j].trim() !== "") break;
+    }
+  }
+  return found;
+}
+
+function registerTestController(context) {
+  if (!vscode.tests || typeof vscode.tests.createTestController !== "function") return;
+  const ctrl = vscode.tests.createTestController("lumenTests", "Lumen Tests");
+  context.subscriptions.push(ctrl);
+
+  const syncDoc = (doc) => {
+    if (!doc || doc.languageId !== "lumen") return;
+    const fileId = doc.uri.toString();
+    const tests = discoverTestsInText(doc.getText());
+    if (!tests.length) {
+      ctrl.items.delete(fileId);
+      return;
+    }
+    const fileItem = ctrl.createTestItem(fileId, path.basename(doc.fileName), doc.uri);
+    fileItem.canResolveChildren = true;
+    const children = [];
+    for (const t of tests) {
+      const id = `${fileId}::${t.name}`;
+      const child = ctrl.createTestItem(id, t.name, doc.uri);
+      child.range = new vscode.Range(t.line, 0, t.line, 0);
+      children.push(child);
+    }
+    fileItem.children.replace(children);
+    ctrl.items.add(fileItem);
+  };
+
+  for (const d of vscode.workspace.textDocuments) syncDoc(d);
+  context.subscriptions.push(
+    vscode.workspace.onDidOpenTextDocument(syncDoc),
+    vscode.workspace.onDidChangeTextDocument((e) => syncDoc(e.document)),
+    vscode.workspace.onDidSaveTextDocument(syncDoc)
+  );
+
+  ctrl.createRunProfile("Run", vscode.TestRunProfileKind.Run, async (request, token) => {
+    const runSession = ctrl.createTestRun(request);
+    const items = [];
+    if (request.include && request.include.length) {
+      for (const it of request.include) items.push(it);
+    } else {
+      ctrl.items.forEach((it) => items.push(it));
+    }
+
+    const bin = lumenBin();
+    for (const item of items) {
+      if (token.isCancellationRequested) break;
+      const isChild = item.id.includes("::");
+      const uri = item.uri || (item.parent && item.parent.uri);
+      if (!uri || !uri.fsPath) continue;
+      const testFilter = isChild ? item.label : null;
+      const markTargets = isChild ? [item] : Array.from(item.children).map(([, c]) => c);
+      for (const m of markTargets) runSession.started(m);
+      if (!isChild && !markTargets.length) runSession.started(item);
+
+      const args = ["test", uri.fsPath, "--format", "json"];
+      if (testFilter) args.push("--filter", testFilter);
+
+      await new Promise((resolve) => {
+        cp.execFile(bin, args, { timeout: 60000 }, (err, stdout, stderr) => {
+          const targets = markTargets.length ? markTargets : [item];
+          let parsed = null;
+          try { parsed = JSON.parse(stdout || ""); } catch (_) {}
+          const suite = parsed && Array.isArray(parsed.suites) ? parsed.suites[0] : null;
+          if (!err && (!suite || suite.ok)) {
+            const dur = suite ? suite.duration_ms : undefined;
+            for (const t of targets) runSession.passed(t, dur);
+          } else {
+            const msgText = (suite && suite.error) || (stderr || stdout || (err && err.message) || "Test failed").trim();
+            const tmsg = new vscode.TestMessage(msgText);
+            for (const t of targets) runSession.failed(t, tmsg, suite ? suite.duration_ms : undefined);
+          }
+          resolve();
+        });
+      });
+    }
+    runSession.end();
+  }, true);
+}
+
+function registerDebugger(context) {
+  if (!vscode.debug || typeof vscode.debug.registerDebugConfigurationProvider !== "function") return;
+  context.subscriptions.push(
+    vscode.debug.registerDebugConfigurationProvider("lumen", {
+      provideDebugConfigurations() {
+        return [{
+          type: "lumen",
+          request: "launch",
+          name: "Lumen: Build (-g) & Debug Current File",
+          program: "${file}",
+          args: [],
+        }];
+      },
+      async resolveDebugConfiguration(folder, config) {
+        if (!config.type && !config.request && !config.name) {
+          const ed = vscode.window.activeTextEditor;
+          if (ed && ed.document.languageId === "lumen") {
+            config.type = "lumen";
+            config.request = "launch";
+            config.name = "Lumen: Build (-g) & Debug Current File";
+            config.program = "${file}";
+          }
+        }
+        let program = config.program;
+        if (program === "${file}" || !program) {
+          program = await activeFile();
+        }
+        if (!program) {
+          vscode.window.showErrorMessage("Lumen Debug: open a .lm file first.");
+          return undefined;
+        }
+        const exe = process.platform === "win32"
+          ? program.replace(/\.lm$/i, ".exe")
+          : program.replace(/\.lm$/i, "");
+        const bin = lumenBin();
+        const ch = output();
+        ch.show(true);
+        ch.appendLine(`> ${bin} build ${program} --backend llvm -g -o ${exe}`);
+        try {
+          await new Promise((resolve, reject) => {
+            cp.execFile(bin, ["build", program, "--backend", "llvm", "-g", "-o", exe], { timeout: 60000 }, (err, stdout, stderr) => {
+              if (stdout) ch.append(stdout);
+              if (stderr) ch.append(stderr);
+              if (err) reject(err); else resolve();
+            });
+          });
+        } catch (err) {
+          vscode.window.showErrorMessage(`Lumen Debug: -g build failed: ${err.message}`);
+          return undefined;
+        }
+        const exts = vscode.extensions ? vscode.extensions.all.map((e) => e.id.toLowerCase()) : [];
+        let targetType = null;
+        if (exts.includes("vadimcn.vscode-lldb")) targetType = "lldb";
+        else if (exts.includes("ms-vscode.cpptools")) targetType = process.platform === "win32" ? "cppvsdbg" : "cppdbg";
+        if (!targetType) {
+          vscode.window.showInformationMessage(`Built debug binary ${exe} (-g). Install CodeLLDB (vadimcn.vscode-lldb) or C/C++ (ms-vscode.cpptools) to step-debug interactively.`);
+          return undefined;
+        }
+        return {
+          name: config.name || "Lumen Debug",
+          type: targetType,
+          request: "launch",
+          program: exe,
+          args: config.args || [],
+          cwd: config.cwd || (folder ? folder.uri.fsPath : path.dirname(program)),
+          ...(targetType === "cppdbg" ? { MIMode: process.platform === "darwin" ? "lldb" : "gdb" } : {}),
+        };
+      },
+    })
+  );
 }
 
 let compilerVersion = null;
@@ -515,6 +683,8 @@ function activate(context) {
   compiler.setExtensionPath(context.extensionPath);
   registerCommands(context);
   registerTasks(context);
+  registerTestController(context);
+  registerDebugger(context);
 
   statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100);
   statusItem.command = "lumen.showInfo";

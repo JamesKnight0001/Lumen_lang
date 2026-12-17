@@ -25,6 +25,26 @@ const cases = [
     text: "compile error: too many arguments for struct 'P': it has 1 field(s) but 3 were given",
     expect: { line: 1, message: /too many arguments/ },
   },
+  {
+    name: "lex error with [E0001] code",
+    text: "lex error[E0001]: line 4: unexpected character '@'\n     4 |     @\n       |     ^",
+    expect: { line: 4, col: 4, code: "E0001", message: /unexpected character/ },
+  },
+  {
+    name: "import error with [E0003] code",
+    text: "import error[E0003]: line 2: module 'missing' not found",
+    expect: { line: 2, code: "E0003", message: /module 'missing'/ },
+  },
+  {
+    name: "type error with [E0004] code",
+    text: "type error[E0004]: line 9: expected i64, found str",
+    expect: { line: 9, code: "E0004", message: /expected i64/ },
+  },
+  {
+    name: "compile (llvm backend) error with [E0005] code",
+    text: "compile (llvm backend) error[E0005]: line 12: unsupported op\n    12 |     bad()\n       |     ^^^",
+    expect: { line: 12, col: 4, code: "E0005", message: /unsupported op/ },
+  },
 ];
 
 for (const c of cases) {
@@ -32,7 +52,8 @@ for (const c of cases) {
   const e = errs[0];
   let good = e && e.line === c.expect.line && c.expect.message.test(e.message);
   if (good && c.expect.col !== undefined) good = e.col === c.expect.col;
-  ok(good, `${c.name} -> ${e ? `L${e.line}:${e.col} "${e.message.slice(0, 40)}"` : "NO MATCH"}`);
+  if (good && c.expect.code !== undefined) good = e.code === c.expect.code;
+  ok(good, `${c.name} -> ${e ? `L${e.line}:${e.col} [${e.code || ""}] "${e.message.slice(0, 40)}"` : "NO MATCH"}`);
 }
 
 ok(C.parseErrors("ok.lm: OK (parses and compiles)").length === 0, "valid file -> 0 errors");

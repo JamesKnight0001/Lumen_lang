@@ -111,19 +111,21 @@ function version(getConfig, cb) {
 function parseErrors(text) {
   const lines = text.split(/\r?\n/);
   const out = [];
+  const headerRe = /^(?:(?:lex|parse|import|type|runtime)\s+error|compile(?:\s*\([^)]*\))?\s+error|error)(?:\[(E\d+)\])?:\s*(.*)$/;
 
   for (let i = 0; i < lines.length; i++) {
     const ln = lines[i];
-    let m, line = null, col = 0, endCol = undefined, message = null;
+    const hm = ln.match(headerRe);
+    if (!hm) continue;
 
-    if ((m = ln.match(/^parse error:\s*line\s+(\d+):\s*(.*)$/))) {
-      line = parseInt(m[1], 10); message = m[2].trim();
-    } else if ((m = ln.match(/^parse error:\s*(.*)$/))) {
-      message = m[1].trim();
-    } else if ((m = ln.match(/^compile error:\s*(.*)$/))) {
-      message = m[1].trim();
-    } else {
-      continue;
+    let code = hm[1] || undefined;
+    let rest = hm[2].trim();
+    let line = null, col = 0, endCol = undefined, message = rest;
+
+    const lm = rest.match(/^line\s+(\d+):\s*(.*)$/);
+    if (lm) {
+      line = parseInt(lm[1], 10);
+      message = lm[2].trim();
     }
 
     for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
@@ -140,7 +142,7 @@ function parseErrors(text) {
     }
 
     if (line == null) line = 1;
-    out.push({ line, col, endCol, message, severity: "error" });
+    out.push({ line, col, endCol, message, code, severity: "error" });
   }
   return out;
 }

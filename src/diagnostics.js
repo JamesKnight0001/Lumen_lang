@@ -57,7 +57,27 @@ function strip(line) {
   let i = 0;
   while (i < line.length) {
     const c = line[i];
+    if (c === "#" && line[i + 1] === "[") {
+      const end = line.indexOf("]#", i + 2);
+      if (end !== -1) {
+        const len = end + 2 - i;
+        out += " ".repeat(len);
+        i = end + 2;
+        continue;
+      }
+      out += " ".repeat(line.length - i);
+      break;
+    }
     if (c === "#") { out += " ".repeat(line.length - i); break; }
+    if ((c === "r" || c === "R") && (line[i + 1] === '"' || line[i + 1] === "'")) {
+      const q = line[i + 1];
+      out += "  "; i += 2;
+      while (i < line.length && line[i] !== q) {
+        out += " "; i++;
+      }
+      if (i < line.length) { out += " "; i++; }
+      continue;
+    }
     if (c === '"' || c === "'") {
       const q = c;
       out += " "; i++;
@@ -117,7 +137,8 @@ function check(doc, lang) {
       if (defined.has(word)) continue;
 
       const before = line.slice(0, start);
-      if (/\b(let|mut|const|fn|struct|enum|trait|impl|import|as|volatile)\s+$/.test(before)) continue;
+      if (/\b(let|mut|const|static|fn|struct|enum|trait|impl|import|as|volatile|case)\s+$/.test(before)) continue;
+      if (/\bimpl\s+[A-Za-z_][A-Za-z0-9_]*\s+for\s+$/.test(before)) continue;
       if (/\bfrom\s+\S+\s+import\s+$/.test(before)) continue;
       if (/\boffsetof\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*,\s*$/.test(before)) continue;
       if (/\brepr\s*\([^)]*$/.test(before)) continue;
@@ -151,6 +172,7 @@ function toDiag(doc, e) {
   const sev = e.severity === "warning"
     ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error;
   const d = new vscode.Diagnostic(range, e.message, sev);
+  if (e.code) d.code = e.code;
   d.source = "lumen";
   return d;
 }

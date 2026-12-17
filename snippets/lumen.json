@@ -44,6 +44,26 @@
     "body": ["enum ${1:Name}:", "\t${2:Variant}", "\t$0"],
     "description": "Enum declaration"
   },
+  "Enum with payloads": {
+    "prefix": "enumdata",
+    "body": ["enum ${1:Result}:", "\t${2:Ok}(${3:val}: ${4:i64})", "\t${5:Err}(${6:msg}: ${7:str})", "\t$0"],
+    "description": "Algebraic enum with payload variants"
+  },
+  "Trait declaration": {
+    "prefix": "trait",
+    "body": ["trait ${1:Name}:", "\tfn ${2:method}(self) -> ${3:i64}", "\t$0"],
+    "description": "Trait interface declaration"
+  },
+  "Impl Trait for Type": {
+    "prefix": "impltrait",
+    "body": ["impl ${1:Trait} for ${2:Type}:", "\tfn ${3:method}(self) -> ${4:i64}:", "\t\t$0"],
+    "description": "Implement a trait for a type"
+  },
+  "@test function": {
+    "prefix": "testfn",
+    "body": ["@test", "fn test_${1:name}():", "\tassert_eq(${2:actual}, ${3:expected})"],
+    "description": "Unit test function"
+  },
   "Impl block": {
     "prefix": "impl",
     "body": ["impl ${1:Type}:", "\tfn ${2:method}(self, ${3:arg}):", "\t\t$0"],

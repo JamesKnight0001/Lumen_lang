@@ -81,6 +81,10 @@ ok(ds4.length === 1 && /reallyUndefined/.test(ds4[0].message),
 const sysv2 = `@nogc\n@fastmath\nfn saxpy(a: f32, x: restrict *f32, y: restrict *f32, n: i64):\n    let s = b"abc"\n    let w = u"xyz"\n    for i in 0..n:\n        y[i] = math.fma(a, x[i], y[i])\n`;
 const ds5 = diag.check(fakeDoc(sysv2), lang);
 ok(ds5.length === 0, `@nogc/@fastmath/b""/u""/restrict clean (got ${ds5.length}: ${ds5.map(d=>d.message).join("; ")})`);
+
+const waveN = `trait Show:\n    fn show(self) -> str\nstatic COUNTER: i64 = 0\nfn main():\n    let rx = r"raw \\unknown_ident\\ string"\n    let rx2 = r'single_raw_unknown'\n    let okv = #[ inline_block_comment_unknown ]# COUNTER\n    print(rx, rx2, okv)\n`;
+const ds6 = diag.check(fakeDoc(waveN), lang);
+ok(ds6.length === 0, `raw strings r"..."/r'...', inline #[]#, trait, static clean (got ${ds6.length}: ${ds6.map(d=>d.message).join("; ")})`);
 if (fails) process.exit(1);
 
 if (fails) { console.error(`\n${fails} FAILED`); process.exit(1); }

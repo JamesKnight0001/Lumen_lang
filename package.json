@@ -57,7 +57,10 @@
     "onCommand:lumen.doctor",
     "onCommand:lumen.showInfo",
     "onCommand:lumen.restartServer",
-    "onCommand:lumen.showOutput"
+    "onCommand:lumen.showOutput",
+    "onCommand:lumen.runTest",
+    "onDebugInitialConfigurations",
+    "onDebugResolve:lumen"
   ],
   "contributes": {
     "languages": [
@@ -198,6 +201,12 @@
         "title": "Lumen: Show Language Server Output",
         "category": "Lumen",
         "icon": "$(output)"
+      },
+      {
+        "command": "lumen.runTest",
+        "title": "Lumen: Run Tests",
+        "category": "Lumen",
+        "icon": "$(beaker)"
       }
     ],
     "menus": {
@@ -285,6 +294,50 @@
           "file": {
             "type": "string",
             "description": "Absolute path to the .lm file"
+          }
+        }
+      }
+    ],
+    "debuggers": [
+      {
+        "type": "lumen",
+        "label": "Lumen Native (-g)",
+        "languages": [
+          "lumen"
+        ],
+        "initialConfigurations": [
+          {
+            "type": "lumen",
+            "request": "launch",
+            "name": "Lumen: Build (-g) & Debug Current File",
+            "program": "${file}"
+          }
+        ],
+        "configurationAttributes": {
+          "launch": {
+            "required": [
+              "program"
+            ],
+            "properties": {
+              "program": {
+                "type": "string",
+                "description": "Path to the .lm entrypoint file.",
+                "default": "${file}"
+              },
+              "args": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Arguments passed to the compiled program.",
+                "default": []
+              },
+              "cwd": {
+                "type": "string",
+                "description": "Working directory for debugging.",
+                "default": "${workspaceFolder}"
+              }
+            }
           }
         }
       }
