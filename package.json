@@ -2,7 +2,7 @@
   "name": "lumen-lang",
   "displayName": "Lumen",
   "description": "Modern VS Code support for Lumen: compiler-backed diagnostics, Lumenlance intelligence (completion, hover, references, rename, inlay hints, code lenses, auto-imports), snippets, tasks, and Run/Build/REPL commands.",
-  "version": "0.23.0",
+  "version": "0.24.0",
   "publisher": "JamesKnight0001",
   "license": "MIT",
   "engines": {
