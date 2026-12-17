@@ -11,11 +11,12 @@ function ok(cond, msg) {
 
 const oldHome = process.env.LUMEN_HOME;
 const home = fs.mkdtempSync(path.join(os.tmpdir(), "lumen-discovery-"));
+const exe = process.platform === "win32" ? "lumen.exe" : "lumen";
 process.env.LUMEN_HOME = home;
 
 try {
   ok(
-    compiler.expandEnv("%LUMEN_HOME%/bin/lumen.exe").startsWith(home),
+    compiler.expandEnv(`%LUMEN_HOME%/bin/${exe}`).startsWith(home),
     "expandEnv resolves %VAR%"
   );
   ok(
@@ -27,11 +28,11 @@ try {
   ok(list.some((c) => c.source === "LUMEN_HOME"), "LUMEN_HOME is a candidate");
   ok(list[list.length - 1].path === "lumen", "PATH is the final fallback");
   ok(
-    list.filter((c) => c.path.toLowerCase() === path.join(home, "bin", "lumen.exe").toLowerCase()).length === 1,
+    list.filter((c) => c.path.toLowerCase() === path.join(home, "bin", exe).toLowerCase()).length === 1,
     "candidates are deduplicated"
   );
 
-  const configured = path.join(home, "custom-lumen.exe");
+  const configured = path.join(home, `custom-${exe}`);
   const first = compiler.compilerCandidates(() => configured)[0];
   ok(first.path === path.normalize(configured), "configured path wins");
   ok(first.source === "lumen.path", "configured source is explained");
@@ -39,7 +40,7 @@ try {
   fs.writeFileSync(configured, "");
   ok(compiler.resolveCompiler(() => configured).path === path.normalize(configured),
     "resolveCompiler picks an existing configured binary");
-  const missing = path.join(home, "missing.exe");
+  const missing = path.join(home, `missing-${exe}`);
   ok(compiler.resolveCompiler(() => missing).path !== path.normalize(missing),
     "missing configured binary is skipped");
 } finally {

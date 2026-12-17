@@ -29,7 +29,7 @@ function fakeDoc(src, file) {
   return { getText: () => src, languageId: "lumen", uri: { fsPath: file || "t.lm" } };
 }
 
-const exDir = path.join("C:", "Users", "irene", "OneDrive", "Desktop", "Z", "Lumen", "examples");
+const exDir = path.resolve(__dirname, "..", "..", "Lumen", "examples");
 function walk(d) {
   let out = [];
   for (const f of fs.readdirSync(d)) {

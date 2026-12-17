@@ -68,6 +68,8 @@ function compilerCandidates(getConfig) {
       "per-user install"
     );
   } else if (process.platform !== "win32") {
+    const xdgData = process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share");
+    addCandidate(out, seen, path.join(xdgData, "lumen", "bin", "lumen"), "per-user install");
     addCandidate(out, seen, path.join(os.homedir(), ".local", "bin", "lumen"), "per-user install");
     addCandidate(out, seen, "/usr/local/bin/lumen", "system install");
   }

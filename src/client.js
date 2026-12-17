@@ -1,3 +1,4 @@
+const os = require("os");
 const path = require("path");
 const fs = require("fs");
 const vscode = require("vscode");
@@ -18,8 +19,8 @@ function expandEnv(p) {
 }
 
 function serverBinary(ctx, cfg) {
-  // Configured path (default: %LOCALAPPDATA%/Lumen/bin/lumenlance.exe). Expand
-  // env vars and use it IF it exists; otherwise fall back to the bundled build.
+  // Configured path, if set. Expand env vars and use it IF it exists;
+  // otherwise check platform per-user install, then bundled/dev builds.
   const override = cfg.get("lsp.serverPath");
   if (override) {
     const resolved = path.normalize(expandEnv(override));
@@ -27,7 +28,15 @@ function serverBinary(ctx, cfg) {
   }
   const exe = process.platform === "win32" ? "lumenlance.exe" : "lumenlance";
 
-  const candidates = [
+  const candidates = [];
+  if (process.platform === "win32" && process.env.LOCALAPPDATA) {
+    candidates.push(path.join(process.env.LOCALAPPDATA, "Lumen", "bin", exe));
+  } else if (process.platform !== "win32") {
+    const xdgData = process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share");
+    candidates.push(path.join(xdgData, "lumen", "bin", exe));
+    candidates.push(path.join(os.homedir(), ".local", "bin", exe));
+  }
+  candidates.push(
     path.join(ctx.extensionPath, "server", exe),
     path.join(
       ctx.extensionPath,
@@ -46,8 +55,8 @@ function serverBinary(ctx, cfg) {
       "target",
       "debug",
       exe
-    ),
-  ];
+    )
+  );
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;
   }

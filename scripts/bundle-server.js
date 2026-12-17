@@ -25,5 +25,8 @@ if (!fs.existsSync(src)) {
 }
 fs.mkdirSync(dstDir, { recursive: true });
 fs.copyFileSync(src, dst);
+if (process.platform !== "win32") {
+  fs.chmodSync(dst, 0o755);
+}
 console.log(`bundled ${dst}`);
 

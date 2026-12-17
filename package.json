@@ -348,7 +348,7 @@
         "lumen.path": {
           "type": "string",
           "default": "lumen",
-          "description": "Path to the lumen executable. Leave as 'lumen' to auto-detect: the extension checks LUMEN_HOME, the per-user install at %LOCALAPPDATA%\\Lumen\\bin\\lumen.exe, a local checkout during development, then 'lumen' on PATH. Set an absolute path to override (e.g. .../compiler/target/release/lumen.exe)."
+          "description": "Path to the lumen executable. Leave as 'lumen' to auto-detect: the extension checks LUMEN_HOME, the per-user install (%LOCALAPPDATA%\\Lumen\\bin\\lumen.exe on Windows or ~/.local/share/lumen/bin/lumen and ~/.local/bin/lumen on Linux), a local checkout during development, then 'lumen' on PATH."
         },
         "lumen.diagnostics": {
           "type": "boolean",
@@ -367,8 +367,8 @@
         },
         "lumen.lsp.serverPath": {
           "type": "string",
-          "default": "%LOCALAPPDATA%/Lumen/bin/lumenlance.exe",
-          "description": "Path to lumenlance(.exe). Environment variables are expanded (%VAR% on Windows, ${VAR}/$VAR elsewhere). Defaults to the per-user install at %LOCALAPPDATA%\\Lumen\\bin\\lumenlance.exe; if that path doesn't exist, the extension falls back to the binary bundled with the extension (or a local Lumenlance build during development)."
+          "default": "",
+          "description": "Optional path to lumenlance(.exe). Environment variables are expanded (%VAR% on Windows, ${VAR}/$VAR elsewhere). When empty, auto-detects the per-user install (%LOCALAPPDATA%\\Lumen\\bin\\lumenlance.exe on Windows; ~/.local/share/lumen/bin/lumenlance and ~/.local/bin/lumenlance on Linux), then the bundled server binary or local Lumenlance build."
         }
       }
     },
