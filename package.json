@@ -25,7 +25,7 @@
   "icon": "images/icon.png",
   "main": "./src/extension.js",
   "scripts": {
-    "test": "node test/tokenize.js && node test/lang.test.js && node test/symbols.test.js && node test/diagnostics.test.js && node test/compiler.test.js && node test/compiler_discovery.test.js && node test/indent.test.js",
+    "test": "node test/tokenize.js && node test/grammar.test.js && node test/lang.test.js && node test/symbols.test.js && node test/diagnostics.test.js && node test/compiler.test.js && node test/compiler_discovery.test.js && node test/indent.test.js",
     "build-server": "node scripts/bundle-server.js",
     "prepackage": "node scripts/bundle-server.js",
     "package": "vsce package"

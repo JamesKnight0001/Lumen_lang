@@ -13,6 +13,27 @@
       "include": "#extern"
     },
     {
+      "include": "#import-decl"
+    },
+    {
+      "include": "#impl-decl"
+    },
+    {
+      "include": "#struct-generics"
+    },
+    {
+      "include": "#fn-signature"
+    },
+    {
+      "include": "#return-type"
+    },
+    {
+      "include": "#let-decl"
+    },
+    {
+      "include": "#field-decl"
+    },
+    {
       "include": "#definitions"
     },
     {
@@ -40,7 +61,13 @@
       "include": "#enum-access"
     },
     {
+      "include": "#enum-variant-call"
+    },
+    {
       "include": "#method-call"
+    },
+    {
+      "include": "#property-access"
     },
     {
       "include": "#struct-construction"
@@ -1144,12 +1171,20 @@
     "operators": {
       "patterns": [
         {
+          "name": "keyword.operator.logical.coalesce.lumen",
+          "match": "\\?\\?=?"
+        },
+        {
+          "name": "punctuation.accessor.optional.lumen",
+          "match": "\\?\\."
+        },
+        {
           "name": "keyword.operator.arrow.lumen",
           "match": "->"
         },
         {
           "name": "keyword.operator.pipeline.lumen",
-          "match": "(\\|>|\\?\\?)"
+          "match": "\\|>"
         },
         {
           "name": "keyword.operator.assignment.compound.lumen",
@@ -1220,6 +1255,343 @@
       "endCaptures": {
         "0": {
           "name": "punctuation.definition.string.end.lumen"
+        }
+      }
+    },
+    "type-expr": {
+      "comment": "A type in an annotation: builtin, user type, pointer, fixed array, generic arguments.",
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "match": "\\b(i8|i16|i32|i64|u8|u16|u32|u64|isize|usize|int|f16|bf16|f32|f64|float|bool|str|bytes|ptr|void|list|map|dict)\\b",
+          "name": "support.type.lumen"
+        },
+        {
+          "match": "\\bfn\\b",
+          "name": "storage.type.function.lumen"
+        },
+        {
+          "match": "\\bmut\\b",
+          "name": "storage.modifier.mut.lumen"
+        },
+        {
+          "match": "\\*",
+          "name": "storage.modifier.pointer.lumen"
+        },
+        {
+          "match": "[\\[\\]]",
+          "name": "meta.brace.square.lumen"
+        },
+        {
+          "match": "[()]",
+          "name": "meta.brace.round.lumen"
+        },
+        {
+          "match": "[;,]",
+          "name": "punctuation.separator.lumen"
+        },
+        {
+          "match": "->",
+          "name": "keyword.operator.arrow.lumen"
+        },
+        {
+          "include": "#numbers"
+        },
+        {
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b",
+          "name": "entity.name.type.lumen"
+        }
+      ]
+    },
+    "generic-params": {
+      "comment": "[T, M: Module] after a fn or struct name.",
+      "patterns": [
+        {
+          "match": "([A-Za-z_][A-Za-z0-9_]*)\\s*(:)\\s*([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "entity.name.type.parameter.lumen"
+            },
+            "2": {
+              "name": "punctuation.separator.lumen"
+            },
+            "3": {
+              "name": "entity.name.type.lumen"
+            }
+          }
+        },
+        {
+          "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b",
+          "name": "entity.name.type.parameter.lumen"
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.lumen"
+        }
+      ]
+    },
+    "fn-signature": {
+      "comment": "fn name[T](params) and lambdas fn(params): parameter names, annotations and defaults.",
+      "begin": "\\b(fn)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?\\s*(?:(\\[)([^\\]]*)(\\]))?\\s*(\\()",
+      "beginCaptures": {
+        "1": {
+          "name": "storage.type.function.lumen"
+        },
+        "2": {
+          "name": "entity.name.function.lumen"
+        },
+        "3": {
+          "name": "meta.brace.square.lumen"
+        },
+        "4": {
+          "patterns": [
+            {
+              "include": "#generic-params"
+            }
+          ]
+        },
+        "5": {
+          "name": "meta.brace.square.lumen"
+        },
+        "6": {
+          "name": "meta.brace.round.lumen"
+        }
+      },
+      "end": "\\)",
+      "endCaptures": {
+        "0": {
+          "name": "meta.brace.round.lumen"
+        }
+      },
+      "patterns": [
+        {
+          "include": "#comments"
+        },
+        {
+          "match": "\\bself\\b",
+          "name": "variable.language.self.lumen"
+        },
+        {
+          "match": "\\bmut\\b",
+          "name": "storage.modifier.mut.lumen"
+        },
+        {
+          "begin": ":",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.separator.lumen"
+            }
+          },
+          "end": "(?=[,)=])",
+          "patterns": [
+            {
+              "include": "#type-expr"
+            }
+          ]
+        },
+        {
+          "begin": "=",
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.operator.assignment.lumen"
+            }
+          },
+          "end": "(?=[,)])",
+          "patterns": [
+            {
+              "include": "$self"
+            }
+          ]
+        },
+        {
+          "match": "\\.\\.\\.",
+          "name": "keyword.operator.variadic.lumen"
+        },
+        {
+          "match": "(\\*{1,2})?([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.unpacking.lumen"
+            },
+            "2": {
+              "name": "variable.parameter.lumen"
+            }
+          }
+        },
+        {
+          "match": ",",
+          "name": "punctuation.separator.lumen"
+        }
+      ]
+    },
+    "return-type": {
+      "begin": "->",
+      "beginCaptures": {
+        "0": {
+          "name": "keyword.operator.arrow.lumen"
+        }
+      },
+      "end": "(?=[:=]|$|#)",
+      "patterns": [
+        {
+          "include": "#type-expr"
+        }
+      ]
+    },
+    "let-decl": {
+      "comment": "let [mut] name[: Type]",
+      "begin": "\\b(let)\\s+(?:(mut)\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*(?:(:)(?!:))?",
+      "beginCaptures": {
+        "1": {
+          "name": "storage.type.lumen"
+        },
+        "2": {
+          "name": "storage.modifier.mut.lumen"
+        },
+        "3": {
+          "name": "variable.other.readwrite.declaration.lumen"
+        },
+        "4": {
+          "name": "punctuation.separator.lumen"
+        }
+      },
+      "end": "(?==|$|#)",
+      "patterns": [
+        {
+          "include": "#type-expr"
+        }
+      ]
+    },
+    "field-decl": {
+      "comment": "A struct field line: [volatile] name: Type",
+      "begin": "^\\s*(?:(volatile)\\s+)?([A-Za-z_][A-Za-z0-9_]*)\\s*(:)(?=\\s*[\\[*A-Za-z_])",
+      "beginCaptures": {
+        "1": {
+          "name": "storage.modifier.volatile.lumen"
+        },
+        "2": {
+          "name": "variable.other.property.declaration.lumen"
+        },
+        "3": {
+          "name": "punctuation.separator.lumen"
+        }
+      },
+      "end": "(?==|$|#)",
+      "patterns": [
+        {
+          "include": "#type-expr"
+        }
+      ]
+    },
+    "impl-decl": {
+      "match": "\\b(impl)\\b(?:\\s*(\\[[^\\]]*\\]))?\\s+([A-Za-z_][A-Za-z0-9_]*)(?:\\s+(for)\\s+([A-Za-z_][A-Za-z0-9_]*))?",
+      "captures": {
+        "1": {
+          "name": "storage.type.lumen"
+        },
+        "2": {
+          "patterns": [
+            {
+              "include": "#generic-params"
+            }
+          ]
+        },
+        "3": {
+          "name": "entity.name.type.lumen"
+        },
+        "4": {
+          "name": "keyword.control.lumen"
+        },
+        "5": {
+          "name": "entity.name.type.lumen"
+        }
+      }
+    },
+    "struct-generics": {
+      "match": "\\b(struct|union|enum|trait)\\s+([A-Za-z_][A-Za-z0-9_]*)\\s*(\\[)([^\\]]*)(\\])",
+      "captures": {
+        "1": {
+          "name": "storage.type.lumen"
+        },
+        "2": {
+          "name": "entity.name.type.lumen"
+        },
+        "3": {
+          "name": "meta.brace.square.lumen"
+        },
+        "4": {
+          "patterns": [
+            {
+              "include": "#generic-params"
+            }
+          ]
+        },
+        "5": {
+          "name": "meta.brace.square.lumen"
+        }
+      }
+    },
+    "import-decl": {
+      "patterns": [
+        {
+          "match": "\\b(from)\\s+([A-Za-z_][A-Za-z0-9_.]*)\\s+(import)\\b",
+          "captures": {
+            "1": {
+              "name": "keyword.control.import.lumen"
+            },
+            "2": {
+              "name": "entity.name.namespace.lumen"
+            },
+            "3": {
+              "name": "keyword.control.import.lumen"
+            }
+          }
+        },
+        {
+          "match": "\\b(import)\\s+([A-Za-z_][A-Za-z0-9_.]*)(?:\\s+(as)\\s+([A-Za-z_][A-Za-z0-9_]*))?",
+          "captures": {
+            "1": {
+              "name": "keyword.control.import.lumen"
+            },
+            "2": {
+              "name": "entity.name.namespace.lumen"
+            },
+            "3": {
+              "name": "keyword.control.import.lumen"
+            },
+            "4": {
+              "name": "entity.name.namespace.lumen"
+            }
+          }
+        }
+      ]
+    },
+    "enum-variant-call": {
+      "comment": "Enum.Variant(...) payload constructor or case pattern.",
+      "match": "\\b([A-Z][A-Za-z0-9_]*)(\\.)([A-Z][A-Za-z0-9_]*)(?=\\s*\\()",
+      "captures": {
+        "1": {
+          "name": "entity.name.type.lumen"
+        },
+        "2": {
+          "name": "punctuation.accessor.lumen"
+        },
+        "3": {
+          "name": "constant.other.enum.lumen"
+        }
+      }
+    },
+    "property-access": {
+      "comment": "obj.field (not a call; calls are method-call).",
+      "match": "(\\??\\.)\\s*([A-Za-z_][A-Za-z0-9_]*)\\b(?!\\s*\\()",
+      "captures": {
+        "1": {
+          "name": "punctuation.accessor.lumen"
+        },
+        "2": {
+          "name": "variable.other.property.lumen"
         }
       }
     }

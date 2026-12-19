@@ -4,7 +4,7 @@ const syms = require("./symbols");
 const KW = [
   "let", "mut", "const", "fn", "if", "elif", "else", "for", "in", "while",
   "return", "match", "case", "struct", "enum", "trait", "impl", "import", "from", "as",
-  "export", "extern", "repr", "unsafe", "volatile", "union", "static", "restrict", "dynamic", "weak",
+  "export", "pub", "extern", "repr", "unsafe", "volatile", "union", "static", "restrict", "dynamic", "weak",
   "and", "or", "not", "true", "false", "nil", "break", "continue", "try", "catch",
   "raise", "defer", "errdefer", "do", "end", "self", "with",
 ];

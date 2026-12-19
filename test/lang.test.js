@@ -33,7 +33,8 @@ Module._load = (req, parent, main) => (req === "vscode" ? stub : load.call(Modul
 const lang = require(path.join(ROOT, "src/lang.js"));
 Module._load = load;
 
-ok(lang.KW.length === 47, `47 keywords (got ${lang.KW.length})`);
+ok(lang.KW.length === 48, `48 keywords incl. pub (got ${lang.KW.length})`);
+ok(lang.KW.includes("pub"), "pub is a keyword");
 ok(Object.keys(lang.BUILTINS).length === 29, `29 builtins (got ${Object.keys(lang.BUILTINS).length})`);
 ok(!("sorted" in lang.BUILTINS), "no 'sorted' builtin");
 ok(Object.keys(lang.METHODS).length === 46, `46 methods (got ${Object.keys(lang.METHODS).length})`);
