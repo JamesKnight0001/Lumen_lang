@@ -2,12 +2,17 @@
 
 All notable changes to the Lumen VS Code extension.
 
-## [Unreleased] - grammar precision and Lumenlance intelligence
+## [0.25.0] - grammar precision and Lumenlance v1.14.0 intelligence
 
 - **Grammar**: parameters, type annotations (builtin vs user types, pointers, fixed arrays, generic arguments), generic parameters and bounds, struct field declarations, `impl Trait for Type`, import module names, `Enum.Variant(...)` patterns, property access, `??` coalescing and `?.` are now scoped. `test/grammar.test.js` asserts 25 cases in `npm test`.
 - **Semantic tokens**: declares Lumenlance's `mutable` modifier (underlined, like rust-analyzer) and maps stdlib functions and modules to builtin scopes.
 - **Fallback mode (LSP disabled)**: `pub` is a keyword and `pub fn`/`pub struct`/`pub const` are recognized, removing 68 false "not defined" diagnostics on the current examples.
-- Bundles the Lumenlance build with type inference, semantic diagnostics, typed completion and the other features listed in the Lumenlance changelog.
+- Bundles **Lumenlance v1.14.0**:
+  - Type inference that works while the file does not parse: struct/list/map/str types through call, index and field chains, inferred return types, loop variables, comprehensions.
+  - Typed completion (`x: f64`, `fn moved(self, dx) -> Point`), expected-type ranking, `case` completion with unmatched enum variants, members of imported workspace modules.
+  - Live semantic errors with exact ranges and quick fixes: unknown field/method/variant/module member (did you mean), wrong argument count, non-exhaustive `match` with "Add missing match arms".
+  - Hover with inferred types and struct summaries, richer inlay hints, typed signature help, Go to Type Definition, semantic token modifiers.
+  - Features no longer go blank while a line has an unclosed string; imports keep resolving mid-edit.
 
 ## [0.21.0] - faster syntaxer, @attr/typed docs, 0-false-positive diagnostics
 
