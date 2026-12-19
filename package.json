@@ -376,6 +376,28 @@
       "[lumen]": {
         "editor.formatOnType": true
       }
-    }
+    },
+    "semanticTokenModifiers": [
+      {
+        "id": "mutable",
+        "description": "A binding declared with `let mut` or `static mut`"
+      }
+    ],
+    "semanticTokenScopes": [
+      {
+        "language": "lumen",
+        "scopes": {
+          "*.mutable": [
+            "markup.underline"
+          ],
+          "function.defaultLibrary": [
+            "support.function.builtin.lumen"
+          ],
+          "namespace.defaultLibrary": [
+            "support.type.module.lumen"
+          ]
+        }
+      }
+    ]
   }
 }
