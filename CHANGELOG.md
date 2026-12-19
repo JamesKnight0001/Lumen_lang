@@ -2,6 +2,13 @@
 
 All notable changes to the Lumen VS Code extension.
 
+## [Unreleased] - grammar precision and Lumenlance intelligence
+
+- **Grammar**: parameters, type annotations (builtin vs user types, pointers, fixed arrays, generic arguments), generic parameters and bounds, struct field declarations, `impl Trait for Type`, import module names, `Enum.Variant(...)` patterns, property access, `??` coalescing and `?.` are now scoped. `test/grammar.test.js` asserts 25 cases in `npm test`.
+- **Semantic tokens**: declares Lumenlance's `mutable` modifier (underlined, like rust-analyzer) and maps stdlib functions and modules to builtin scopes.
+- **Fallback mode (LSP disabled)**: `pub` is a keyword and `pub fn`/`pub struct`/`pub const` are recognized, removing 68 false "not defined" diagnostics on the current examples.
+- Bundles the Lumenlance build with type inference, semantic diagnostics, typed completion and the other features listed in the Lumenlance changelog.
+
 ## [0.21.0] - faster syntaxer, @attr/typed docs, 0-false-positive diagnostics
 
 - Bundles **Lumenlance v1.8.0** (with cached per-version `Doc::index`, 150ms debounced diagnostics, `@` attribute completion/hover, and named-parameter signature help for `mem`, `gc`, `atomic`, `thread`, `parallel`, `sync`, `simd`, `gpu`, `cffi`, `io`, `cpu`).
