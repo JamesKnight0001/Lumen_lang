@@ -12,6 +12,9 @@ const KW = [
 const TYPES = [
   "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f16", "bf16", "f32", "f64",
   "int", "float", "bool", "str", "list", "map", "ptr", "void",
+  // C-width aliases for extern declarations.
+  "c_char", "c_schar", "c_uchar", "c_short", "c_ushort", "c_int", "c_uint", "c_long", "c_ulong",
+  "size_t", "ssize_t", "c_size_t", "c_ssize_t", "isize", "usize",
 ];
 
 const BUILTINS = {
