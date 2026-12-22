@@ -2,6 +2,11 @@
 
 All notable changes to the Lumen VS Code extension.
 
+## [0.26.0] - Lumen 0.89.0 and Lumenlance v1.15.0
+
+- **Grammar**: highlights the C width aliases (such as `size_t`) used in `extern` declarations.
+- Bundles **Lumenlance v1.15.0**, built against Lumen 0.89.0: project files that replace a builtin module, completion for stdlib modules written in Lumen, and errors of an imported module shown on its import line.
+
 ## [0.25.0] - grammar precision and Lumenlance v1.14.0 intelligence
 
 - **Grammar**: parameters, type annotations (builtin vs user types, pointers, fixed arrays, generic arguments), generic parameters and bounds, struct field declarations, `impl Trait for Type`, import module names, `Enum.Variant(...)` patterns, property access, `??` coalescing and `?.` are now scoped. `test/grammar.test.js` asserts 25 cases in `npm test`.

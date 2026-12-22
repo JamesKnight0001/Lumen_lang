@@ -50,7 +50,7 @@ for (const mod of Object.keys(lang.MODULES)) ok(has(mod), `grammar has module '$
 
 try {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  ok(pkg.version === "0.25.0", `package version 0.25.0 (got ${pkg.version})`);
+  ok(pkg.version === "0.26.0", `package version 0.26.0 (got ${pkg.version})`);
   ok(pkg.engines.vscode === "^1.82.0", "VS Code engine matches language client");
   ok(Array.isArray(pkg.contributes.snippets) && pkg.contributes.snippets.length === 1,
     "snippet contribution present");
