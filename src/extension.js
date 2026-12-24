@@ -12,6 +12,7 @@ const {
   showServerOutput,
   serverBinary,
 } = require("./client");
+const checker = require("./checker_info");
 
 const termName = "Lumen";
 let statusItem;
@@ -606,6 +607,15 @@ function registerDebugger(context) {
 let compilerVersion = null;
 let versionPending = false;
 let lspActive = false;
+// What the language server says about its compiler and the installed one.
+let checkerInfo = null;
+
+function showCompilers(info) {
+  checkerInfo = info;
+  const warning = checker.newWarning(info, contextRef.globalState);
+  if (warning) vscode.window.showWarningMessage(warning);
+  refreshStatus();
+}
 
 async function refreshStatus() {
   if (!statusItem) return;
@@ -618,10 +628,13 @@ async function refreshStatus() {
   statusItem.show();
   const bin = compiler.resolveCompiler(getPathConfig);
   const badge = lspActive ? " · LSP" : "";
-  statusItem.text = compilerVersion ? `$(flame) Lumen ${compilerVersion}${badge}` : `$(flame) Lumen${badge}`;
+  // With the server, the version is that of the compiler that finds the errors.
+  const shown = lspActive && checkerInfo ? checker.status(checkerInfo) : null;
+  const version = shown ? shown.version : compilerVersion;
+  const icon = shown ? shown.icon : "$(flame)";
+  statusItem.text = version ? `${icon} Lumen ${version}${badge}` : `${icon} Lumen${badge}`;
   statusItem.tooltip = [
-    compilerVersion ? `Lumen ${compilerVersion}` : "Lumen compiler",
-    bin.path,
+    ...(shown ? shown.lines : [compilerVersion ? `Lumen ${compilerVersion}` : "Lumen compiler", bin.path]),
     `source: ${bin.source}`,
     `language server: ${lspActive ? "Lumenlance active" : "in-process fallback"}`,
     "Click for compiler and language-server info",
@@ -735,6 +748,7 @@ function activate(context) {
     vscode.workspace.onDidChangeConfiguration((e) => {
       if (e.affectsConfiguration("lumen.path") || e.affectsConfiguration("lumen.lsp.serverPath")) {
         compilerVersion = null;
+        checkerInfo = null;
         if (lspActive) restartClient(contextRef, getConfig());
         refreshStatus();
       } else if (e.affectsConfiguration("lumen.lsp")) {
@@ -749,7 +763,7 @@ function activate(context) {
   let lspStarted = false;
   if (cfg.get("lsp.enabled") !== false) {
     try {
-      lspStarted = !!startClient(context, cfg);
+      lspStarted = !!startClient(context, cfg, showCompilers);
     } catch (_) {
       lspStarted = false;
     }

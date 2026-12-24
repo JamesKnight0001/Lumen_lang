@@ -29,7 +29,9 @@ function resolveModule(dir, mod) {
   return null;
 }
 
-function importedNames(doc, seen) {
+// The names that a file gets from its modules, or null if one of them cannot be
+// found here (a dependency in lumen.toml, for example).
+function importedNames(doc, seen, known) {
   const names = new Set();
   let dir;
   try { dir = path.dirname(doc.uri.fsPath); } catch (_) { return names; }
@@ -42,6 +44,7 @@ function importedNames(doc, seen) {
     const mod = (im && im[1]) || (fm && fm[1]);
     if (!mod) continue;
     const file = resolveModule(dir, mod);
+    if (!file && !known.has(mod)) return null;
     if (!file || seen.has(file)) continue;
     seen.add(file);
     let src;
@@ -101,7 +104,10 @@ function check(doc, lang) {
   const defined = baseNames(lang);
   for (const s of syms.scan(doc)) defined.add(s.name);
 
-  for (const n of importedNames(doc, new Set())) defined.add(n);
+  // Without all modules, any name can be one of theirs: do not guess.
+  const imported = importedNames(doc, new Set(), new Set(Object.keys(lang.MODULES)));
+  if (!imported) return [];
+  for (const n of imported) defined.add(n);
 
   const text = doc.getText();
   const lines = text.split(/\r?\n/);

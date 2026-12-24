@@ -6,7 +6,7 @@ const RE = {
   typ:    new RegExp(`^(\\s*)(?:(?:export|pub)\\s+)?(?:repr\\s*\\([^)]*\\)\\s+)?(struct|union|enum|trait)\\s+(${ID})(?:\\s*\\[([^\\]]*)\\])?`),
   alias:  new RegExp(`^(\\s*)(?:(?:export|pub)\\s+)?type\\s+(${ID})(?:\\s*\\[([^\\]]*)\\])?\\s*=`),
   impl:   new RegExp(`^(\\s*)impl(?:\\s*\\[([^\\]]*)\\])?\\s+(?:${ID}(?:\\[[^\\]]*\\])?\\s+for\\s+)?(${ID})`),
-  const:  new RegExp(`^(\\s*)(?:(?:export|pub)\\s+)?(?:const|static(?:\\s+mut)?)\\s+(${ID})(?:\\s*:[^=]+)?\\s*=`),
+  const:  new RegExp(`^(\\s*)(?:(?:export|pub)\\s+)?(?:const|static(?:\\s+mut)?)\\s+(${ID})(?:\\s*:[^=]+)?\\s*(?:=|$)`),
   let:    new RegExp(`^(\\s*)(let\\s+mut|let|mut)\\s+(${ID})(?:\\s*:[^=]+)?\\s*=`),
   letDes: new RegExp(`^(\\s*)(let\\s+mut|let|mut)\\s+(${ID}(?:\\s*,\\s*${ID})+)\\s*=`),
   field:  new RegExp(`^(\\s*)(?:volatile\\s+)?(${ID})\\s*:\\s*([^#]+?)\\s*(?:#.*)?$`),

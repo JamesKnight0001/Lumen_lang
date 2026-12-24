@@ -73,6 +73,8 @@ function lspInitOptions(cfg) {
         },
         semanticDiagnostics: cfg.get("lsp.semanticDiagnostics") !== false,
         codeLens: cfg.get("lsp.codeLens") !== false,
+        // The status bar shows the compilers, and this extension warns once.
+        showsCompiler: true,
       },
     },
   };
@@ -87,7 +89,11 @@ function sendConfig(cfg) {
   } catch (_) {}
 }
 
-function startClient(ctx, cfg) {
+// `onCompiler` gets the compiler of the server and the installed one.
+let onCompiler = () => {};
+
+function startClient(ctx, cfg, compilerHandler) {
+  if (compilerHandler) onCompiler = compilerHandler;
   const bin = serverBinary(ctx, cfg);
   if (!bin) return null;
   let lc;
@@ -97,9 +103,8 @@ function startClient(ctx, cfg) {
     return null;
   }
   const { LanguageClient, TransportKind } = lc;
-  // Diagnose with the same compiler the user selected for the extension. The
-  // server reads LUMEN_BIN before its platform defaults, so this keeps LSP
-  // squiggles and explicit `lumen check` commands from disagreeing.
+  // The server checks code with its own compiler. It compares that one with
+  // the compiler that the user selected, which it finds in LUMEN_BIN.
   const compilerPath = compiler.resolveCompiler(() => cfg.get("path")).path;
   const env = { ...process.env, LUMEN_BIN: compilerPath };
   const serverOptions = {
@@ -112,10 +117,10 @@ function startClient(ctx, cfg) {
       { scheme: "untitled", language: "lumen" },
     ],
     initializationOptions: lspInitOptions(cfg),
-    // Tell the server when imported files change outside the editor. Without
-    // this, cross-file definitions go stale until the file is opened.
+    // Tell the server when imported files or the dependencies of a project
+    // change outside the editor, else its errors stay the old ones.
     synchronize: {
-      fileEvents: (watcher = vscode.workspace.createFileSystemWatcher("**/*.lm")),
+      fileEvents: (watcher = vscode.workspace.createFileSystemWatcher("**/{*.lm,lumen.toml}")),
     },
   };
   client = new LanguageClient(
@@ -124,6 +129,7 @@ function startClient(ctx, cfg) {
     serverOptions,
     clientOptions
   );
+  client.onNotification("lumen/compiler", (info) => onCompiler(info));
   client.start().catch((err) => {
     try {
       client.outputChannel.appendLine(`[client] server failed to start: ${err}`);

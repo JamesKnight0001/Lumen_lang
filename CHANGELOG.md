@@ -2,6 +2,12 @@
 
 All notable changes to the Lumen VS Code extension.
 
+## Unreleased
+
+- The status bar shows the version of the compiler that finds the errors in the editor, and its tooltip also the installed `lumen`. When they are different compilers, the extension warns once and says what to do.
+- A change of `lumen.toml` checks the open files again.
+- Without the language server and without a compiler, names are no longer reported when a module of the file cannot be found, and `static name: type` in an `extern` block counts as a definition.
+
 ## [0.27.0] - Lumen 0.90.0 and Lumenlance v2.0.0
 
 - Bundles **Lumenlance v2.0.0** (pinned to `lumenc` 0.90.0 at `22a38a7`): zero-false-positive f-string interpolation indexing, destructuring/comprehension/`catch`/`with`/`case` scoping, generic `impl Trait[T] for Box[T]:` & `impl Enum:`, bare catch-all `case other:`, cross-file `impl` awareness, import aliases, scope-sound cross-file member rename, cursor-range `prepare_rename`, cross-file hover/sig-help/goto-type-def/param inlay hints, import & type completion, trait-stub/prefix-`_`/type-annotation code actions, `type`/`decorator` semantic tokens, `did_save` importer re-checking, `did_close` diagnostic clearing, and live settings toggles.

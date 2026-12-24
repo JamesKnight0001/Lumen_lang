@@ -25,7 +25,7 @@
   "icon": "images/icon.png",
   "main": "./src/extension.js",
   "scripts": {
-    "test": "node test/tokenize.js && node test/grammar.test.js && node test/lang.test.js && node test/symbols.test.js && node test/diagnostics.test.js && node test/compiler.test.js && node test/compiler_discovery.test.js && node test/indent.test.js",
+    "test": "node test/tokenize.js && node test/grammar.test.js && node test/lang.test.js && node test/symbols.test.js && node test/diagnostics.test.js && node test/compiler.test.js && node test/compiler_discovery.test.js && node test/indent.test.js && node test/checker_info.test.js",
     "build-server": "node scripts/bundle-server.js",
     "prepackage": "node scripts/bundle-server.js",
     "package": "vsce package"
@@ -367,7 +367,7 @@
         "lumen.diagnostics": {
           "type": "boolean",
           "default": true,
-          "description": "Show live errors from the Lumen compiler (`lumen check`): syntax errors, undefined names, bad methods, arity mismatches. Runs ~400ms after you stop typing and on save."
+          "description": "Show live errors from the Lumen compiler (`lumen check`) when the language server is off. With the server, errors always show."
         },
         "lumen.smartDedent": {
           "type": "boolean",
@@ -397,7 +397,7 @@
         "lumen.lsp.semanticDiagnostics": {
           "type": "boolean",
           "default": true,
-          "description": "Enable Lumenlance live semantic diagnostics (unknown members/variants/module members, arity, match exhaustiveness)."
+          "description": "Show the language server's own findings (unknown members, arity, match exhaustiveness) as warnings, in addition to the errors of the compiler."
         },
         "lumen.lsp.codeLens": {
           "type": "boolean",
