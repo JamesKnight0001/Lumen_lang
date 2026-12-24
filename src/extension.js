@@ -8,6 +8,7 @@ const {
   startClient,
   stopClient,
   restartClient,
+  sendConfig,
   showServerOutput,
   serverBinary,
 } = require("./client");
@@ -400,18 +401,53 @@ async function runTestCommand(uriStr, testName) {
   });
 }
 
+async function showDoc() {
+  let sym = "";
+  const ed = vscode.window.activeTextEditor;
+  if (ed && ed.document.languageId === "lumen") {
+    const r = ed.selection.isEmpty
+      ? ed.document.getWordRangeAtPosition(ed.selection.active, /[A-Za-z_][A-Za-z0-9_.]*/)
+      : ed.selection;
+    if (r) sym = ed.document.getText(r).trim();
+  }
+  if (!sym) {
+    sym = await vscode.window.showInputBox({
+      prompt: "Lumen library symbol (e.g. json.pretty, math.sqrt)",
+      placeHolder: "json.pretty",
+    });
+  }
+  if (!sym) return;
+  runCaptured(["doc", sym], `doc ${sym}`, async ({ err, stdout }) => {
+    if (err) {
+      vscode.window.showWarningMessage(`Lumen: no docs found for '${sym}'.`);
+      return;
+    }
+    const doc = await vscode.workspace.openTextDocument({
+      content: stdout,
+      language: "markdown",
+    });
+    await vscode.window.showTextDocument(doc, { preview: true });
+  });
+}
+
+async function formatActiveFile() {
+  await vscode.commands.executeCommand("editor.action.formatDocument");
+}
+
 function discoverTestsInText(text) {
   const lines = text.split(/\r?\n/);
   const found = [];
   for (let i = 0; i < lines.length; i++) {
-    if (lines[i].trim() !== "@test") continue;
-    for (let j = i + 1; j < Math.min(i + 5, lines.length); j++) {
-      const m = lines[j].trim().match(/^fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/);
+    const t = lines[i].trim();
+    if (t !== "@test" && !t.startsWith("@test ") && !t.startsWith("@test(")) continue;
+    for (let j = i + 1; j < Math.min(i + 8, lines.length); j++) {
+      const next = lines[j].trim();
+      const m = next.match(/^(?:(?:pub|export|async|unsafe)\s+)*fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/);
       if (m) {
         found.push({ name: m[1], line: j });
         break;
       }
-      if (!lines[j].trim().startsWith("@") && lines[j].trim() !== "") break;
+      if (!next.startsWith("@") && next !== "") break;
     }
   }
   return found;
@@ -629,6 +665,8 @@ function registerCommands(context) {
   reg("lumen.showOutput", () => showServerOutput(output()));
   reg("lumen.showReferences", showReferences);
   reg("lumen.runTest", runTestCommand);
+  reg("lumen.doc", showDoc);
+  reg("lumen.format", formatActiveFile);
 }
 
 function lumenTasks() {
@@ -695,8 +733,12 @@ function activate(context) {
   context.subscriptions.push(vscode.window.onDidChangeActiveTextEditor(syncStatus));
   context.subscriptions.push(
     vscode.workspace.onDidChangeConfiguration((e) => {
-      if (e.affectsConfiguration("lumen.path") || e.affectsConfiguration("lumen.lsp")) {
+      if (e.affectsConfiguration("lumen.path") || e.affectsConfiguration("lumen.lsp.serverPath")) {
         compilerVersion = null;
+        if (lspActive) restartClient(contextRef, getConfig());
+        refreshStatus();
+      } else if (e.affectsConfiguration("lumen.lsp")) {
+        sendConfig(getConfig());
         refreshStatus();
       }
     })

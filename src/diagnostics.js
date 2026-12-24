@@ -107,6 +107,7 @@ function check(doc, lang) {
   const lines = text.split(/\r?\n/);
   const diags = [];
   let inBlock = false;
+  let inTriple = null;
 
   for (let ln = 0; ln < lines.length; ln++) {
     const raw = lines[ln];
@@ -115,8 +116,20 @@ function check(doc, lang) {
       if (raw.includes("]#")) inBlock = false;
       continue;
     }
+    if (inTriple) {
+      if (raw.includes(inTriple)) inTriple = null;
+      continue;
+    }
     const open = raw.indexOf("#[");
     if (open !== -1 && raw.indexOf("]#", open) === -1) { inBlock = true; continue; }
+    for (const q of ['"""', "'''"]) {
+      const idx = raw.indexOf(q);
+      if (idx !== -1 && raw.indexOf(q, idx + 3) === -1 && !raw.slice(0, idx).includes("#")) {
+        inTriple = q;
+        break;
+      }
+    }
+    if (inTriple) continue;
 
     if (!raw.trim() || raw.trim().startsWith("#")) continue;
     const line = strip(raw);
@@ -137,9 +150,9 @@ function check(doc, lang) {
       if (defined.has(word)) continue;
 
       const before = line.slice(0, start);
-      if (/\b(let|mut|const|static|fn|struct|enum|trait|impl|import|as|volatile|case)\s+$/.test(before)) continue;
+      if (/\b(let|mut|const|static|fn|struct|enum|trait|impl|type|import|as|volatile|case|catch)\s+$/.test(before)) continue;
       if (/\bimpl\s+[A-Za-z_][A-Za-z0-9_]*\s+for\s+$/.test(before)) continue;
-      if (/\bfrom\s+\S+\s+import\s+$/.test(before)) continue;
+      if (/\bfrom\s+\S+\s+import\s+/.test(before)) continue;
       if (/\boffsetof\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*,\s*$/.test(before)) continue;
       if (/\brepr\s*\([^)]*$/.test(before)) continue;
 

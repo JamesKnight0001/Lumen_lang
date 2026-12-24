@@ -63,6 +63,30 @@ function serverBinary(ctx, cfg) {
   return null;
 }
 
+function lspInitOptions(cfg) {
+  return {
+    lumen: {
+      lsp: {
+        inlayHints: {
+          types: cfg.get("lsp.inlayHints.types") !== false,
+          parameters: cfg.get("lsp.inlayHints.parameters") !== false,
+        },
+        semanticDiagnostics: cfg.get("lsp.semanticDiagnostics") !== false,
+        codeLens: cfg.get("lsp.codeLens") !== false,
+      },
+    },
+  };
+}
+
+function sendConfig(cfg) {
+  if (!client) return;
+  try {
+    client.sendNotification("workspace/didChangeConfiguration", {
+      settings: lspInitOptions(cfg),
+    });
+  } catch (_) {}
+}
+
 function startClient(ctx, cfg) {
   const bin = serverBinary(ctx, cfg);
   if (!bin) return null;
@@ -83,7 +107,11 @@ function startClient(ctx, cfg) {
     debug: { command: bin, transport: TransportKind.stdio, options: { env } },
   };
   const clientOptions = {
-    documentSelector: [{ scheme: "file", language: "lumen" }],
+    documentSelector: [
+      { scheme: "file", language: "lumen" },
+      { scheme: "untitled", language: "lumen" },
+    ],
+    initializationOptions: lspInitOptions(cfg),
     // Tell the server when imported files change outside the editor. Without
     // this, cross-file definitions go stale until the file is opened.
     synchronize: {
@@ -137,6 +165,7 @@ module.exports = {
   startClient,
   stopClient,
   restartClient,
+  sendConfig,
   showServerOutput,
   serverBinary,
 };

@@ -33,14 +33,14 @@ Module._load = (req, parent, main) => (req === "vscode" ? stub : load.call(Modul
 const lang = require(path.join(ROOT, "src/lang.js"));
 Module._load = load;
 
-ok(lang.KW.length === 48, `48 keywords incl. pub (got ${lang.KW.length})`);
-ok(lang.KW.includes("pub"), "pub is a keyword");
-ok(Object.keys(lang.BUILTINS).length === 29, `29 builtins (got ${Object.keys(lang.BUILTINS).length})`);
-ok(!("sorted" in lang.BUILTINS), "no 'sorted' builtin");
-ok(Object.keys(lang.METHODS).length === 46, `46 methods (got ${Object.keys(lang.METHODS).length})`);
+ok(lang.KW.length === 54, `54 keywords incl. pub/pass/type/async/await/yield/fallible (got ${lang.KW.length})`);
+ok(lang.KW.includes("pub") && lang.KW.includes("pass") && lang.KW.includes("type"), "pub/pass/type are keywords");
+ok(Object.keys(lang.BUILTINS).length === 33, `33 builtins incl. sorted/reversed/any/all (got ${Object.keys(lang.BUILTINS).length})`);
+ok("sorted" in lang.BUILTINS && "reversed" in lang.BUILTINS && "any" in lang.BUILTINS && "all" in lang.BUILTINS, "prelude builtins present");
+ok(Object.keys(lang.METHODS).length === 58, `58 methods (got ${Object.keys(lang.METHODS).length})`);
 const mods = Object.values(lang.MODULES).reduce((a, m) => a + Object.keys(m).length, 0);
-ok(mods === 659, `659 module funcs (got ${mods})`);
-ok(Object.keys(lang.MODULES).length === 41 && Object.keys(lang.MODULES).includes("tensor") && Object.keys(lang.MODULES).includes("sqlite") && Object.keys(lang.MODULES).includes("compress"), "41 modules ok");
+ok(mods === 700, `700 module funcs (got ${mods})`);
+ok(Object.keys(lang.MODULES).length === 44 && Object.keys(lang.MODULES).includes("core") && Object.keys(lang.MODULES).includes("csv") && Object.keys(lang.MODULES).includes("toml"), "44 modules ok");
 
 const gram = fs.readFileSync(path.join(ROOT, "syntaxes/lumen.tmLanguage.json"), "utf8");
 const has = (w) => new RegExp("[(|]" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "[|)]").test(gram);
@@ -50,7 +50,7 @@ for (const mod of Object.keys(lang.MODULES)) ok(has(mod), `grammar has module '$
 
 try {
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-  ok(pkg.version === "0.26.0", `package version 0.26.0 (got ${pkg.version})`);
+  ok(pkg.version === "0.27.0", `package version 0.27.0 (got ${pkg.version})`);
   ok(pkg.engines.vscode === "^1.82.0", "VS Code engine matches language client");
   ok(Array.isArray(pkg.contributes.snippets) && pkg.contributes.snippets.length === 1,
     "snippet contribution present");

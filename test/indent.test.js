@@ -36,6 +36,10 @@ d = doc(["fn f():", "        return 1", "    print(2)"]);
 r = indent.provider.provideOnTypeFormattingEdits(d, { line: 2 }, "\n", opts);
 ok(r.length === 0, "ignores non-blank new line");
 
+d = doc(["if ok:", "    pass", "    "]);
+r = indent.provider.provideOnTypeFormattingEdits(d, { line: 2 }, "\n", opts);
+ok(r.length === 1 && r[0].text === "", `dedent after pass: "${r[0] && r[0].text}" (want empty)`);
+
 if (fails) { console.error(`\n${fails} FAILED`); process.exit(1); }
 console.log("\nindent.js: all checks passed.");
 

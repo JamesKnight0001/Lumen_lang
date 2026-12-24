@@ -58,6 +58,14 @@ for (const c of cases) {
 
 ok(C.parseErrors("ok.lm: OK (parses and compiles)").length === 0, "valid file -> 0 errors");
 
+const jErrs = C.parseJsonErrors(
+  '{"code":"E0004","kind":"type","message":"line 3: bad type","file":"main.lm","line":3,"column":5,"end_column":9}\n' +
+  '{"code":"E0002","kind":"parse","message":"util.lm line 2: missing colon","file":"util.lm","line":2,"column":1,"end_column":4}',
+  "main.lm"
+);
+ok(jErrs.length === 2 && jErrs[0].line === 3 && jErrs[0].col === 4 && jErrs[0].endCol === 8 && jErrs[0].code === "E0004", "parseJsonErrors local span");
+ok(jErrs[1].message === "util.lm:2: missing colon" && jErrs[1].code === "E0002", "parseJsonErrors imported module");
+
 if (fails) { console.error(`\n${fails} FAILED`); process.exit(1); }
 console.log("\ncompiler.js: all checks passed.");
 

@@ -171,5 +171,50 @@
     "prefix": "efimain",
     "body": ["export fn efi_main(image_handle: ptr, system_table: ptr) -> i64:", "\t$0", "\treturn 0"],
     "description": "UEFI application entry (--target x86_64-unknown-uefi)"
+  },
+  "Type alias": {
+    "prefix": "type",
+    "body": ["type ${1:Alias} = ${2:Target}"],
+    "description": "Type alias declaration"
+  },
+  "With block": {
+    "prefix": "with",
+    "body": ["with ${1:expr} as ${2:res}:", "\t$0"],
+    "description": "Scoped resource binding"
+  },
+  "Defer statement": {
+    "prefix": "defer",
+    "body": ["defer ${0:cleanup()}"],
+    "description": "Run cleanup on scope exit (LIFO)"
+  },
+  "Errdefer statement": {
+    "prefix": "errdefer",
+    "body": ["errdefer ${0:rollback()}"],
+    "description": "Run cleanup only when unwinding on error"
+  },
+  "List comprehension": {
+    "prefix": "listcomp",
+    "body": ["[${1:x} for ${2:x} in ${3:items}]"],
+    "description": "List comprehension"
+  },
+  "Map comprehension": {
+    "prefix": "mapcomp",
+    "body": ["{${1:k}: ${2:v} for ${3:x} in ${4:items}}"],
+    "description": "Map comprehension"
+  },
+  "For key, value": {
+    "prefix": "forkv",
+    "body": ["for ${1:k}, ${2:v} in ${3:map}.items():", "\t$0"],
+    "description": "Iterate over map key/value pairs"
+  },
+  "Async function": {
+    "prefix": "asyncfn",
+    "body": ["async fn ${1:name}(${2:args}) -> ${3:i64}:", "\t$0"],
+    "description": "Asynchronous function definition"
+  },
+  "@test equality": {
+    "prefix": "testeq",
+    "body": ["@test", "fn test_${1:name}():", "\tassert(${2:actual} == ${3:expected})"],
+    "description": "Unit test asserting equality"
   }
 }

@@ -2,7 +2,7 @@
   "name": "lumen-lang",
   "displayName": "Lumen",
   "description": "Modern VS Code support for Lumen: compiler-backed diagnostics, Lumenlance intelligence (completion, hover, references, rename, inlay hints, code lenses, auto-imports), snippets, tasks, and Run/Build/REPL commands.",
-  "version": "0.26.0",
+  "version": "0.27.0",
   "publisher": "JamesKnight0001",
   "license": "MIT",
   "engines": {
@@ -59,6 +59,8 @@
     "onCommand:lumen.restartServer",
     "onCommand:lumen.showOutput",
     "onCommand:lumen.runTest",
+    "onCommand:lumen.doc",
+    "onCommand:lumen.format",
     "onDebugInitialConfigurations",
     "onDebugResolve:lumen"
   ],
@@ -207,6 +209,18 @@
         "title": "Lumen: Run Tests",
         "category": "Lumen",
         "icon": "$(beaker)"
+      },
+      {
+        "command": "lumen.doc",
+        "title": "Lumen: Show Library Documentation",
+        "category": "Lumen",
+        "icon": "$(book)"
+      },
+      {
+        "command": "lumen.format",
+        "title": "Lumen: Format Document",
+        "category": "Lumen",
+        "icon": "$(wand)"
       }
     ],
     "menus": {
@@ -369,6 +383,26 @@
           "type": "string",
           "default": "",
           "description": "Optional path to lumenlance(.exe). Environment variables are expanded (%VAR% on Windows, ${VAR}/$VAR elsewhere). When empty, auto-detects the per-user install (%LOCALAPPDATA%\\Lumen\\bin\\lumenlance.exe on Windows; ~/.local/share/lumen/bin/lumenlance and ~/.local/bin/lumenlance on Linux), then the bundled server binary or local Lumenlance build."
+        },
+        "lumen.lsp.inlayHints.types": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show inferred type inlay hints on unannotated locals and loop variables."
+        },
+        "lumen.lsp.inlayHints.parameters": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show parameter-name inlay hints on positional call arguments."
+        },
+        "lumen.lsp.semanticDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable Lumenlance live semantic diagnostics (unknown members/variants/module members, arity, match exhaustiveness)."
+        },
+        "lumen.lsp.codeLens": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show reference-count and Run test code lenses on top-level declarations."
         }
       }
     },
@@ -387,6 +421,30 @@
       {
         "language": "lumen",
         "scopes": {
+          "decorator": [
+            "entity.other.attribute-name.lumen"
+          ],
+          "type": [
+            "entity.name.type.lumen"
+          ],
+          "struct": [
+            "entity.name.type.struct.lumen"
+          ],
+          "interface": [
+            "entity.name.type.interface.lumen"
+          ],
+          "enum": [
+            "entity.name.type.enum.lumen"
+          ],
+          "enumMember": [
+            "constant.other.enum.lumen"
+          ],
+          "typeParameter": [
+            "entity.name.type.parameter.lumen"
+          ],
+          "*.readonly": [
+            "variable.other.constant.lumen"
+          ],
           "*.mutable": [
             "markup.underline"
           ],

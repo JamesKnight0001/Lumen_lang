@@ -2,6 +2,14 @@
 
 All notable changes to the Lumen VS Code extension.
 
+## [0.27.0] - Lumen 0.90.0 and Lumenlance v2.0.0
+
+- Bundles **Lumenlance v2.0.0** (pinned to `lumenc` 0.90.0 at `22a38a7`): zero-false-positive f-string interpolation indexing, destructuring/comprehension/`catch`/`with`/`case` scoping, generic `impl Trait[T] for Box[T]:` & `impl Enum:`, bare catch-all `case other:`, cross-file `impl` awareness, import aliases, scope-sound cross-file member rename, cursor-range `prepare_rename`, cross-file hover/sig-help/goto-type-def/param inlay hints, import & type completion, trait-stub/prefix-`_`/type-annotation code actions, `type`/`decorator` semantic tokens, `did_save` importer re-checking, `did_close` diagnostic clearing, and live settings toggles.
+- **Grammar (`syntaxes/lumen.tmLanguage.json`)**: triple-quoted strings (`"""..."""`, `'''...'''`, plus `f`/`r`/`b`/`u` variants), hex/unicode escapes (`\xNN`, `\u{...}`), richer f-string interpolation with format specifiers, keywords (`pass`, `type`, `async`, `await`, `yield`, `fallible`), `type Name = ...` aliases, operators (`//`, `//=`, `**=`, `..=`, `...`, `=>`, `?`), `@bits`/`@cold`/`@align`/`@extern` decorators, and 100% Lumen 0.90.0 parity (44 modules, 700 functions incl. `core`, `csv`, `toml`, 33 builtins incl. `sorted`/`reversed`/`any`/`all`, 58 methods).
+- **Language configuration & snippets**: triple-quote auto-closing pairs, `#[`/`]#` enter rules, and 9 new snippets (`type`, `with`, `defer`, `errdefer`, `listcomp`, `mapcomp`, `forkv`, `asyncfn`, `testeq`).
+- **In-process fallback (`src/lang.js`, `src/diagnostics.js`, `src/symbols.js`, `src/compiler.js`, `src/indent.js`)**: full Lumen 0.90.0 parity, triple-quoted string stripping, `lumen check --message-format json` with automatic fallback, multi-name `from ... import` with aliases, `type` aliases, `async fn`, `with ... as`, and `pass` smart dedent.
+- **VS Code client & commands (`src/client.js`, `src/extension.js`, `package.json`)**: LSP active on both `file` and `untitled` Lumen docs, live `lumen.lsp.inlayHints.types` / `lumen.lsp.inlayHints.parameters` / `lumen.lsp.semanticDiagnostics` / `lumen.lsp.codeLens` settings, auto-restart on compiler/server path change, `lumen.doc` and `lumen.format` commands, expanded semantic token scopes, and stacked `@test` discovery.
+
 ## [0.26.0] - Lumen 0.89.0 and Lumenlance v1.15.0
 
 - **Grammar**: highlights the C width aliases (such as `size_t`) used in `extern` declarations.

@@ -85,6 +85,10 @@ ok(ds5.length === 0, `@nogc/@fastmath/b""/u""/restrict clean (got ${ds5.length}:
 const waveN = `trait Show:\n    fn show(self) -> str\nstatic COUNTER: i64 = 0\nfn main():\n    let rx = r"raw \\unknown_ident\\ string"\n    let rx2 = r'single_raw_unknown'\n    let okv = #[ inline_block_comment_unknown ]# COUNTER\n    print(rx, rx2, okv)\n`;
 const ds6 = diag.check(fakeDoc(waveN), lang);
 ok(ds6.length === 0, `raw strings r"..."/r'...', inline #[]#, trait, static clean (got ${ds6.length}: ${ds6.map(d=>d.message).join("; ")})`);
+
+const v090 = `type Score = int\nfrom math import sqrt, pi\nfn main():\n    let doc = """\n    unknown_inside_triple\n    """\n    let s = sorted([3, 1, 2])\n    let r = reversed(s)\n    let ok = any([true, false]) and all([true])\n    with ok as flag:\n        if flag:\n            pass\n    print(doc, r, sqrt(pi))\n`;
+const ds7 = diag.check(fakeDoc(v090), lang);
+ok(ds7.length === 0, `Lumen 0.90.0 type/triple-str/sorted/with/pass/multi-from clean (got ${ds7.length}: ${ds7.map(d=>d.message).join("; ")})`);
 if (fails) process.exit(1);
 
 if (fails) { console.error(`\n${fails} FAILED`); process.exit(1); }

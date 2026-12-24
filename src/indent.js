@@ -1,6 +1,6 @@
 const vscode = require("vscode");
 
-const TERMINAL = /^(\s*)(return|break|continue|raise)\b/;
+const TERMINAL = /^(\s*)(return|break|continue|raise|pass)\b/;
 
 function indentUnit(options) {
   if (options && options.insertSpaces) return " ".repeat(options.tabSize || 4);

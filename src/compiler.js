@@ -110,6 +110,36 @@ function version(getConfig, cb) {
   });
 }
 
+function parseJsonErrors(text, checked) {
+  const out = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line.startsWith("{")) continue;
+    let obj;
+    try { obj = JSON.parse(line); } catch (_) { continue; }
+    if (!obj || typeof obj.message !== "string") continue;
+    const ln = typeof obj.line === "number" ? obj.line : 1;
+    const col = typeof obj.column === "number" ? Math.max(0, obj.column - 1) : 0;
+    const endCol = typeof obj.end_column === "number" ? Math.max(col + 1, obj.end_column - 1) : undefined;
+    const file = typeof obj.file === "string" && obj.file && obj.file.split(/[\\/]/).pop() !== checked ? obj.file : undefined;
+    let message = obj.message;
+    const marker = `line ${ln}: `;
+    const pos = message.indexOf(marker);
+    if (pos === 0 || (pos > 0 && file && message.slice(0, pos).trim() === file)) {
+      message = message.slice(pos + marker.length);
+    }
+    out.push({
+      line: ln,
+      col,
+      endCol,
+      message: file ? `${file}:${ln}: ${message}` : message,
+      code: typeof obj.code === "string" ? obj.code : undefined,
+      severity: "error",
+    });
+  }
+  return out;
+}
+
 function parseErrors(text) {
   const lines = text.split(/\r?\n/);
   const out = [];
@@ -131,6 +161,11 @@ function parseErrors(text) {
     }
 
     for (let j = i + 1; j < Math.min(i + 4, lines.length); j++) {
+      const arrow = lines[j].match(/^\s*-->\s+(.+?):(\d+)(?::(\d+))?\s*$/);
+      if (arrow && !arrow[1].startsWith("line ")) {
+        line = parseInt(arrow[2], 10);
+        if (arrow[3]) col = Math.max(0, parseInt(arrow[3], 10) - 1);
+      }
       const src = lines[j].match(/^\s*(\d+)\s*\|(.*)$/);
       const car = (lines[j + 1] || "").match(/^\s*\|(\s*)(\^+)/);
       if (src) {
@@ -153,11 +188,20 @@ const activeChecks = new Map();
 
 function check(file, getConfig, cb) {
   const bin = lumenBin(getConfig);
-  return cp.execFile(bin, ["check", file], { timeout: 10000 }, (err, stdout, stderr) => {
+  const checked = path.basename(file);
+  return cp.execFile(bin, ["check", file, "--message-format", "json"], { timeout: 10000 }, (err, stdout, stderr) => {
     if (err && err.code === "ENOENT") return cb({ unavailable: true });
-    const text = (stderr || "") + (stdout || "");
-    const errors = parseErrors(text);
-    cb({ ok: !err, errors, stderr: text });
+    const text = (stderr || "") + "\n" + (stdout || "");
+    const jsonErrs = parseJsonErrors(text, checked);
+    if (!err || jsonErrs.length) {
+      return cb({ ok: !err, errors: jsonErrs, stderr: text });
+    }
+    // Fallback for older compilers without --message-format json.
+    return cp.execFile(bin, ["check", file], { timeout: 10000 }, (err2, out2, serr2) => {
+      if (err2 && err2.code === "ENOENT") return cb({ unavailable: true });
+      const text2 = (serr2 || "") + (out2 || "");
+      cb({ ok: !err2, errors: parseErrors(text2), stderr: text2 });
+    });
   });
 }
 
@@ -198,6 +242,7 @@ module.exports = {
   lumenBin,
   version,
   parseErrors,
+  parseJsonErrors,
   check,
   checkSource,
 };

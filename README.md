@@ -1,41 +1,37 @@
-# Lumen for VS Code (`v0.21.0`)
+# Lumen for VS Code (`v0.27.0`)
 
-Official Visual Studio Code extension for the [**Lumen**](https://github.com/JamesKnight0001/Lumen) programming language (`v0.80.0`), bundling the [**Lumenlance v1.8.0**](https://github.com/JamesKnight0001/Lumenlance) Rust language server.
+Official Visual Studio Code extension for the [**Lumen**](https://github.com/JamesKnight0001/Lumen) programming language (`v0.90.0`), bundling the **Lumenlance v2.0.0** Rust language server.
 
 ## Features
 
 - **Full Syntax Highlighting (`syntaxes/lumen.tmLanguage.json`)**:
-  - Core syntax: functions, closures, structs, `impl` methods, `enum` variants (`Color.Red`), `match`/`case`, `try`/`catch`/`raise`, f-strings (`f"..."`), and block comments (`#[ ... ]#`).
-  - Systems & low-level syntax: `const`/`static [mut]` declarations, hex (`0xDEAD_BEEF`), binary (`0b1010_0101`), and octal (`0o755`) numbers with `_`, `b"..."`/`u"..."` byte and UTF-16 strings, `@nogc`/`@gpu`/`@fastmath`/`@naked`/`@interrupt`/`@inline`/`@section` decorators, `union`, `restrict`, `void`, bitwise/shift operators, `repr(C)` / `repr(C, packed)` / `repr(C, align(N))` attributes, `unsafe:` blocks, `volatile` MMIO fields, pointer types (`*T`, `**T`), fixed-size arrays (`[T; N]`), and `sizeof`/`alignof`/`offsetof`/`zeroed`/`asm`.
-  - All 17 built-in modules and 270 module functions (`math`, `os`, `rand`, `time`, `json`, `net`, `cffi`, `mem`, `gc`, `atomic`, `thread`, `parallel`, `sync`, `simd`, `gpu`, `io`, `cpu`).
-- **Lumenlance v1.8.0 Language Intelligence**:
-  - Compiler-backed live diagnostics (`lumen check`, 0 false positives) + unused local hints.
-  - Type-aware member completion (structs, enums, lists, strings, maps, and modules) + project-wide auto-import completions.
-  - Hover with function/struct/const/field signatures, `#` doc comments, and compiler-inferred numeric types (`: i64`, `: f64`, `: [i64]`, `: [f64]`).
-  - Inlay type hints and call-site parameter-name hints.
-  - Cross-file go-to-definition, find references, rename, workspace symbols, clickable import document links, and reference-count code lenses.
+  - Core syntax: functions, closures, `async`/`await`/`yield`, `type` aliases, structs, `impl Trait for Type`, `enum` variants (`Color.Red`), `match`/`case`, `try`/`catch`/`raise`, `with`, `pass`, triple-quoted strings (`"""..."""`, `'''...'''` with `f`/`r`/`b`/`u` prefixes), hex/unicode escapes (`\xNN`, `\u{...}`), rich f-string interpolation with format specs, and block comments (`#[ ... ]#`).
+  - Systems & low-level syntax: `const`/`static [mut]` declarations, hex/binary/octal numbers with `_`, `b"..."`/`u"..."`, `@nogc`/`@gpu`/`@fastmath`/`@naked`/`@interrupt`/`@inline`/`@section`/`@bits`/`@cold`/`@align`/`@extern` decorators, `union`, `restrict`, `void`, `repr(C)` / `repr(C, packed)` / `repr(C, align(N))`, `unsafe:` blocks, `volatile` MMIO fields, pointer types (`*T`, `**T`), C width aliases (`c_char`..`c_ssize_t`, `size_t`, `ssize_t`, `isize`, `usize`), fixed-size arrays (`[T; N]`), and `sizeof`/`alignof`/`offsetof`/`zeroed`/`asm`.
+  - Complete Lumen 0.90.0 parity: **44 built-in & embedded stdlib modules (700 functions, incl. `core`, `csv`, `toml`)**, **33 builtins (incl. `sorted`, `reversed`, `any`, `all`)**, and **58 methods**.
+- **Lumenlance v2.0.0 Language Intelligence**:
+  - Zero-false-positive live diagnostics (`lumen check --message-format json` + automatic fallback), semantic checks (unknown members/variants/module members, arity, match exhaustiveness incl. bare catch-all arms, cross-file `impl` awareness), and unused-local hints (f-string interpolations indexed, `_`-prefixed names skipped).
+  - Deep type inference working even on unparseable buffers: ranges (`0..10`), `as T` casts, `|>` pipelines, multi-clause comprehensions, `type` aliases, import aliases, and chained calls/indexes.
+  - Cross-file hover (with multi-line `#` doc comments), signature help (with named-argument highlighting), go-to-definition (`alias.member` and `import` jumps), go-to-type-definition, scope-sound cross-file member rename, cursor-range `prepare_rename`, and parameter inlay hints.
+  - Import (`import ` / `from <mod> import `), type-context, enum payload variant, and project auto-import completion.
+  - Code actions: quick-fix typo replacements, "Add missing match arms", "Prefix with `_`", "Add explicit type annotation", and "Implement missing trait methods".
+  - `did_save` re-checks importers, `did_close` clears diagnostics, LSP runs on both `file` and `untitled` documents, and live toggles (`lumen.lsp.inlayHints.types`, `lumen.lsp.inlayHints.parameters`, `lumen.lsp.semanticDiagnostics`, `lumen.lsp.codeLens`).
 - **Commands & Build Tasks**:
-  - `Lumen: Run File` (`Ctrl+Shift+R`)
-  - `Lumen: Build & Run Native Executable` (`Ctrl+Shift+B`)
-  - `Lumen: Build Native AVX2+FMA Executable` (`--native --fast-math`)
-  - `Lumen: Build @gpu CUDA Executable (sm_75)`
-  - `Lumen: Build Windows Kernel Driver (.sys)` / `Lumen: Build 64-bit Bare-Metal Kernel (.elf)`
-  - `Lumen: Check File`
-  - `Lumen: Emit Assembly` / `Lumen: Emit LLVM IR`
-  - `Lumen: Start REPL`, `Lumen: New Project`, `Lumen: Toolchain Doctor`, `Lumen: Select Compiler`, `Lumen: Restart Language Server`
-- **Code Snippets**:
-  - `fn`, `main`, `if`, `elif`, `else`, `for`, `while`, `struct`, `enum`, `impl`, `match`, `try`, `import`, `from`, `const`, `unsafe`, `reprc`, `reprpacked`, `repralign`, `union`, `staticmut`, `nogc`, `gpu`, `parfor`, `externc`, `driverentry`, `kmain`, `efimain`.
+  - `Lumen: Run File` (`F5`), `Lumen: Build & Run Native Executable` (`Ctrl+F5`)
+  - `Lumen: Build Native AVX2+FMA Executable`, `Lumen: Build @gpu CUDA Executable (sm_75)`
+  - `Lumen: Build Windows Kernel Driver (.sys)`, `Lumen: Build 64-bit Bare-Metal Kernel (.elf)`
+  - `Lumen: Check File`, `Lumen: Show Library Documentation`, `Lumen: Format Document`, `Lumen: Run Tests`
+  - `Lumen: Emit Assembly`, `Lumen: Emit LLVM IR`, `Lumen: Start REPL`, `Lumen: New Project`, `Lumen: Toolchain Doctor`, `Lumen: Select Compiler`, `Lumen: Restart Language Server`
 
 ## Install
 
 ```sh
-code --install-extension lumen-lang-0.21.0.vsix --force
+code --install-extension lumen-lang-0.27.0.vsix --force
 ```
 
 ## Development & Testing
 
 ```sh
-npm run build-server            # copies ../Lumenlance/server/target/release/lumenlance.exe
-npm test                        # runs all 7 grammar, language, symbol, diagnostic, and compiler suites
-python scripts/package-vsix.py  # packages lumen-lang-0.21.0.vsix
+npm run build-server   # copies ../Lumenlance/server/target/release/lumenlance.exe
+npm test               # runs all 8 grammar, language, symbol, diagnostic, compiler, discovery, and indent suites
+npx vsce package       # packages lumen-lang-0.27.0.vsix
 ```

@@ -12,6 +12,8 @@
     { "open": "{", "close": "}" },
     { "open": "[", "close": "]" },
     { "open": "(", "close": ")" },
+    { "open": "\"\"\"", "close": "\"\"\"", "notIn": ["string", "comment"] },
+    { "open": "'''", "close": "'''", "notIn": ["string", "comment"] },
     { "open": "\"", "close": "\"", "notIn": ["string", "comment"] },
     { "open": "'", "close": "'", "notIn": ["string", "comment"] },
     { "open": "#[", "close": "]#", "notIn": ["string"] }
@@ -23,6 +25,17 @@
     ["(", ")"],
     ["\"", "\""],
     ["'", "'"]
+  ],
+  "onEnterRules": [
+    {
+      "beforeText": "^\\s*#\\[.*$",
+      "afterText": "^\\s*\\]#$",
+      "action": { "indent": "indentOutdent" }
+    },
+    {
+      "beforeText": "^\\s*#\\[.*$",
+      "action": { "indent": "indent" }
+    }
   ],
   "indentationRules": {
     "increaseIndentPattern": "^\\s*[^#\\s].*:\\s*(#.*)?$",

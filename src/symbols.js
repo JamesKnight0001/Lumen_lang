@@ -2,21 +2,23 @@ const vscode = require("vscode");
 
 const ID = "[A-Za-z_][A-Za-z0-9_]*";
 const RE = {
-  fn:     new RegExp(`^(\\s*)(?:(?:export|pub|unsafe|fallible)\\s+)*fn\\s+(${ID})(?:\\s*\\[([^\\]]*)\\])?\\s*\\(([^)]*)\\)`),
+  fn:     new RegExp(`^(\\s*)(?:(?:export|pub|async|unsafe|fallible)\\s+)*fn\\s+(${ID})(?:\\s*\\[([^\\]]*)\\])?\\s*\\(([^)]*)\\)`),
   typ:    new RegExp(`^(\\s*)(?:(?:export|pub)\\s+)?(?:repr\\s*\\([^)]*\\)\\s+)?(struct|union|enum|trait)\\s+(${ID})(?:\\s*\\[([^\\]]*)\\])?`),
-  impl:   new RegExp(`^(\\s*)impl(?:\\s*\\[([^\\]]*)\\])?\\s+(?:${ID}\\s+for\\s+)?(${ID})`),
+  alias:  new RegExp(`^(\\s*)(?:(?:export|pub)\\s+)?type\\s+(${ID})(?:\\s*\\[([^\\]]*)\\])?\\s*=`),
+  impl:   new RegExp(`^(\\s*)impl(?:\\s*\\[([^\\]]*)\\])?\\s+(?:${ID}(?:\\[[^\\]]*\\])?\\s+for\\s+)?(${ID})`),
   const:  new RegExp(`^(\\s*)(?:(?:export|pub)\\s+)?(?:const|static(?:\\s+mut)?)\\s+(${ID})(?:\\s*:[^=]+)?\\s*=`),
   let:    new RegExp(`^(\\s*)(let\\s+mut|let|mut)\\s+(${ID})(?:\\s*:[^=]+)?\\s*=`),
   letDes: new RegExp(`^(\\s*)(let\\s+mut|let|mut)\\s+(${ID}(?:\\s*,\\s*${ID})+)\\s*=`),
   field:  new RegExp(`^(\\s*)(?:volatile\\s+)?(${ID})\\s*:\\s*([^#]+?)\\s*(?:#.*)?$`),
   variant:new RegExp(`^(\\s*)(${ID})\\s*(\\([^)]*\\))?\\s*(#.*)?$`),
   import: new RegExp(`^\\s*import\\s+(\\.*${ID}(?:\\.${ID})*)(?:\\s+as\\s+(${ID}))?`),
-  fromImp:new RegExp(`^\\s*from\\s+(\\.*${ID}(?:\\.${ID})*)\\s+import\\s+(${ID})(?:\\s+as\\s+(${ID}))?`),
+  fromImp:new RegExp(`^\\s*from\\s+(\\.*${ID}(?:\\.${ID})*)\\s+import\\s+([^#]+)`),
 };
 
 const FORALL = {
   forIn:  new RegExp(`\\bfor\\s+(${ID}(?:\\s*,\\s*${ID})*)\\s+in\\b`, "g"),
   catch:  new RegExp(`\\bcatch\\s+(${ID})`, "g"),
+  withAs: new RegExp(`\\bwith\\b[^:#\\n]+\\bas\\s+(${ID})`, "g"),
   lambda: new RegExp(`\\bfn\\s*\\(([^)]*)\\)`, "g"),
 };
 
@@ -91,6 +93,8 @@ function scan(doc) {
         push(p, K.Variable, `param of ${name}`, i, col < 0 ? m[1].length : col, name, true);
       }
       stack.push({ name, indent: ind });
+    } else if ((m = RE.alias.exec(line))) {
+      push(m[2], K.Class || K.Struct, line.split("#")[0].trim(), i, m[1].length, parent);
     } else if ((m = RE.const.exec(line))) {
       push(m[2], K.Constant || K.Variable, line.split("#")[0].trim(), i, m[1].length, parent);
     } else if ((m = RE.letDes.exec(line))) {
@@ -111,8 +115,12 @@ function scan(doc) {
       const alias = m[2] || last;
       push(alias, K.Module, alias === m[1] ? `import ${m[1]}` : `import ${m[1]} as ${alias}`, i, line.indexOf(alias), null);
     } else if ((m = RE.fromImp.exec(line))) {
-      const alias = m[3] || m[2];
-      push(alias, K.Module, `from ${m[1]} import ${m[2]}${m[3] ? ` as ${m[3]}` : ""}`, i, line.lastIndexOf(alias), null);
+      for (const part of m[2].split(",")) {
+        const pm = part.trim().match(new RegExp(`^(${ID})(?:\\s+as\\s+(${ID}))?$`));
+        if (!pm) continue;
+        const alias = pm[2] || pm[1];
+        push(alias, K.Module, `from ${m[1]} import ${pm[1]}${pm[2] ? ` as ${pm[2]}` : ""}`, i, line.lastIndexOf(alias), null);
+      }
     }
 
     function push(name, kind, detail, ln, col, par, local) {
@@ -131,6 +139,8 @@ function scan(doc) {
     }
     FORALL.catch.lastIndex = 0;
     while ((g = FORALL.catch.exec(line))) push(g[1], K.Variable, `caught ${g[1]}`, i, g.index, parent, true);
+    FORALL.withAs.lastIndex = 0;
+    while ((g = FORALL.withAs.exec(line))) push(g[1], K.Variable, `with ${g[1]}`, i, g.index, parent, true);
     FORALL.lambda.lastIndex = 0;
     while ((g = FORALL.lambda.exec(line))) {
       for (const p of params(g[1])) push(p, K.Variable, `lambda param ${p}`, i, g.index, parent, true);

@@ -63,6 +63,13 @@ ok(r && r.parent === "Point", "resolve(dist_sq) -> method of Point");
 const rp = S.resolve(syms, "p", 15);
 ok(rp && rp.detail.startsWith("let p"), "resolve(p) -> let binding");
 
+const modernSrc = `type Score = int\nfrom math import sqrt, pi as PI\nasync fn fetch():\n    with open("a") as f:\n        return f\n`;
+const mSyms = S.scan({ getText: () => modernSrc, uri: "file:///m.lm", getWordRangeAtPosition: () => null, lineAt: (n) => ({ text: modernSrc.split("\n")[n] }) });
+ok(mSyms.some((s) => s.name === "Score"), "Score type alias scanned");
+ok(mSyms.some((s) => s.name === "sqrt") && mSyms.some((s) => s.name === "PI"), "multi-name from import with alias scanned");
+ok(mSyms.some((s) => s.name === "fetch" && s.kind === "Function"), "async fn fetch scanned");
+ok(mSyms.some((s) => s.name === "f" && s.local), "with ... as f binding scanned");
+
 if (fails) { console.error(`\n${fails} FAILED`); process.exit(1); }
 console.log("\nsymbols.js: all checks passed.");
 

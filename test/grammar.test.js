@@ -67,6 +67,14 @@ const CASES = [
   ["    xs |> sum", "|>", ["keyword.operator.pipeline"]],
   ["extern \"C\" fn puts(s: *u8) -> i32", "s", ["variable.parameter"]],
   ["    print(math.sqrt(2.0))", "sqrt", null],
+  ["type Score = int", "Score", ["entity.name.type"]],
+  ["        pass", "pass", ["keyword.control"]],
+  ["    let s = f\"hello {name:04d}\"", ":04d", ["constant.other.format-spec"]],
+  ["    let t = \"\"\"triple string\"\"\"", "triple string", ["string.quoted.triple.double"]],
+  ["    let x = 10 // 3", "//", ["keyword.operator.arithmetic"]],
+  ["    for i in 0..=10:", "..=", ["keyword.operator.range"]],
+  ["    let r = csv.parse(\"a,b\")", "csv", ["support.class.module"]],
+  ["    let p = sorted([3, 1, 2])", "sorted", ["support.function.builtin"]],
 ];
 
 (async () => {
