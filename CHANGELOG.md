@@ -2,7 +2,7 @@
 
 All notable changes to the Lumen VS Code extension.
 
-## Unreleased
+## [0.28.0] - Lumen 0.91.0 and Lumenlance v2.1.0
 
 - The status bar shows the version of the compiler that finds the errors in the editor, and its tooltip also the installed `lumen`. When they are different compilers, the extension warns once and says what to do.
 - A change of `lumen.toml` checks the open files again.
